@@ -988,7 +988,7 @@ const BAJU = ["#c8102e", "#1d5a8f", "#2e9e5b", "#e8943a", "#7b2ff7", "#f2c230", 
 function ambilKarakter() {
   let k = KOLAM.pop();
   if (!k) { const i = nomorWarga++; k = buatKarakter({ baju: BAJU[i % BAJU.length], kulit: ["#f1c27d", "#c68642", "#e0ac69", "#8d5524"][(i * 7) % 4], topi: i % 4 === 1 ? "hijab" : "tanpa" }); k.userData.geserHidup = i * 0.6; grupPenumpang.add(k); }
-  k.visible = true; return k;
+  k.visible = true; k.scale.setScalar(1); return k;
 }
 function lepasKarakter(o) { o.kar.visible = false; KOLAM.push(o.kar); const i = AKTIF.indexOf(o); if (i >= 0) AKTIF.splice(i, 1); }
 /* o.rute = [{x,y,z}, ...] dilalui berurutan; selesai -> o.akhir(o) */
@@ -1055,8 +1055,9 @@ function kursiKosong(induk, dekatX) {
   bebas.sort((a, b) => Math.abs(a.lx - dekatX) - Math.abs(b.lx - dekatX) + (Math.random() - 0.5) * 3);
   return bebas[0];
 }
+function skalaDi(kar, induk) { kar.scale.setScalar((induk && induk.userData.skalaPenumpang) || 1); } // penumpang bus GLB lebih kecil (kabin rendah)
 function dudukkan(o, kursi, induk) {
-  const k = o.kar; if (k.parent !== induk) induk.add(k);
+  const k = o.kar; if (k.parent !== induk) induk.add(k); skalaDi(k, induk);
   k.position.set(kursi.lx, kursi.ly, kursi.lz); k.rotation.y = kursi.rot; pose(k, true);
   o.duduk = true; o.kursi = kursi; o.induk = induk; o.rute = []; o.akhir = null; kursi.isi = o;
 }
@@ -1084,7 +1085,7 @@ function turunkan(o, pintuLx, pintuLz, bus, ruteLuar, tunda, veh, akhirLuar) {
   const kursi = o.kursi; kursi.isi = null; o.kursi = null; o.duduk = false; o.veh = veh; // kendaraan menunggu sampai ia keluar pintu
   o.kar.visible = true; pose(o.kar, false);
   o.tunda = tunda; o.rute = ruteKePintu(kursi, pintuLx, pintuLz, bus);
-  o.akhir = (x) => { x.veh = null; pindahInduk(x.kar, grupPenumpang); x.rute = ruteLuar; x.akhir = akhirLuar || lepasKarakter; };
+  o.akhir = (x) => { x.veh = null; pindahInduk(x.kar, grupPenumpang); skalaDi(x.kar, null); x.rute = ruteLuar; x.akhir = akhirLuar || lepasKarakter; };
 }
 /* warga yang menunggu naik: rute dunia ke pintu, lalu masuk & duduk */
 function naikkan(w, pintuLuar, pintuDalam, induk, pintuLx, pintuLz, bus, tunda, veh) {
@@ -1094,7 +1095,7 @@ function naikkan(w, pintuLuar, pintuDalam, induk, pintuLx, pintuLz, bus, tunda, 
     const kursi = kursiKosong(induk, pintuLx);
     o.veh = null; // sudah di dalam: pintu boleh menutup
     if (!kursi) { lepasKarakter(o); return; } // penuh: berdiri di dalam (tak terlihat)
-    kursi.isi = o; pindahInduk(o.kar, induk);
+    kursi.isi = o; pindahInduk(o.kar, induk); skalaDi(o.kar, induk);
     o.rute = ruteKeKursi(kursi, pintuLx, pintuLz, bus);
     o.akhir = (x) => dudukkan(x, kursi, induk);
   };

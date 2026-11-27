@@ -112,9 +112,15 @@ function templateBus(sc) {
 
 export function buatBusGLB() {
   const t = TPL && TPL.bus; if (!t) return null;
-  const SB = t.skala, oy = -t.tanah * SB;
+  /* Kabin GLB aslinya rendah (lantai 0,85 - plafon 2,34 = 1,5 m) untuk
+     karakter ±2,3 m: kepala penumpang menembus atap. Bodi dipertinggi
+     SY = 1,3 (tinggi bus 2,7 -> 3,5 m, kabin ±2,0 m) dan penumpang di
+     dalam bus memakai skala 0,85 (userData.skalaPenumpang). Roda tetap
+     bulat (skala seragam) & menapak tanah. */
+  const SB = t.skala, SY = 1.3, SYB = SB * SY, oy = -t.tanah * SYB;
   const g = new THREE.Group();
-  const inner = new THREE.Group(); inner.scale.setScalar(SB); inner.position.y = oy; g.add(inner);
+  const inner = new THREE.Group(); inner.scale.set(SB, SYB, SB); inner.position.y = oy; g.add(inner);
+  g.userData.skalaPenumpang = 0.85;
   const sc = t.scene.clone(); inner.add(sc);
   /* sasis (roda + casis): tetap tegak saat bodi sway — sama seperti bus lama */
   const sasis = new THREE.Group(); g.add(sasis); g.userData.sasis = sasis;
@@ -122,9 +128,10 @@ export function buatBusGLB() {
   for (const nama of t.sasisNama) {
     const m = sc.getObjectByName(nama); if (!m) continue;
     lepas(m);
-    m.position.set(m.position.x * SB, m.position.y * SB + oy, m.position.z * SB);
-    m.scale.setScalar(SB); sasis.add(m);
-    if (nama.startsWith("Wheel")) roda.push(m);
+    if (nama.startsWith("Wheel")) { // roda: bulat & menapak (pusat setinggi jari-jarinya)
+      m.position.set(m.position.x * SB, (m.position.y - t.tanah) * SB, m.position.z * SB); m.scale.setScalar(SB); roda.push(m);
+    } else { m.position.set(m.position.x * SB, m.position.y * SYB + oy, m.position.z * SB); m.scale.set(SB, SYB, SB); }
+    sasis.add(m);
   }
   g.userData.roda = roda; g.userData.rRoda = 0.17 * SB;
   /* pintu tengah (Door_Mid) disatukan jadi satu daun geser */
@@ -138,15 +145,15 @@ export function buatBusGLB() {
     sc.add(daun);
     g.userData.pintu = [{ daun, z0: daun.position.z, arah: -1, geser: 0.55 }];
   } else g.userData.pintu = [];
-  const lantai = (t.lantaiAtas - t.tanah) * SB;
-  g.userData.kursi = t.kursi.map((a) => ({ lx: a.x * SB, ly: (a.atas - t.tanah) * SB - 0.54, lz: a.z * SB, rot: 0, isi: null, lorongX: 0, lantai }));
+  const lantai = (t.lantaiAtas - t.tanah) * SYB, SP = g.userData.skalaPenumpang;
+  g.userData.kursi = t.kursi.map((a) => ({ lx: a.x * SB, ly: (a.atas - t.tanah) * SYB - 0.54 * SP, lz: a.z * SB, rot: 0, isi: null, lorongX: 0, lantai }));
   g.userData.lantaiY = lantai;
   /* Tinggi mata penumpang (next36): kabin GLB jauh lebih rendah dari bus
      prosedural (lantai 0,85, plafon 2,34) — offset mata lama lantai+2,05
      menembus atap (mata 2,90 > atap 2,70) sehingga interior tak pernah
      terlihat. Mata diturunkan 0,42 di bawah plafon kabin terukur. */
   if (t.plafonBawah !== null && t.plafonBawah !== undefined) {
-    const plafon = (t.plafonBawah - t.tanah) * SB;
+    const plafon = (t.plafonBawah - t.tanah) * SYB;
     g.userData.mataY = Math.max(lantai + 0.9, Math.min(lantai + 2.05, plafon - 0.42));
   }
   let matRem = new THREE.MeshBasicMaterial({ color: 0x8a1212 });
@@ -157,6 +164,40 @@ export function buatBusGLB() {
 }
 
 /* ---------- KRL ---------- */
+/* Pantograf lengan tunggal (seperti KRL modern): alas + 2 isolator, lengan
+   bawah (rangka ganda) dari engsel ke siku, lengan atas dari siku ke kepala,
+   kepala melintang dengan lajur karbon & tanduk. yAtap = puncak alas di atap,
+   yKawat = tinggi kawat kontak LAA (koordinat lokal gerbong, sumbu x = arah
+   rangkaian). Lajur karbon tepat menyentuh kawat. */
+const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _pM = new THREE.Vector3(), _pUp = new THREE.Vector3(0, 1, 0);
+function batang(grup, a, b, r, mat) {
+  _pA.copy(a); _pB.copy(b); const L = _pA.distanceTo(_pB);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat);
+  m.position.copy(_pM.copy(_pA).add(_pB).multiplyScalar(0.5));
+  m.quaternion.setFromUnitVectors(_pUp, _pB.sub(_pA).normalize());
+  m.castShadow = true; grup.add(m); return m;
+}
+export function pantografKRL(yAtap, yKawat) {
+  const g = new THREE.Group();
+  const besi = new THREE.MeshStandardMaterial({ color: 0x3d4247, roughness: 0.5, metalness: 0.6 });
+  const isol = new THREE.MeshStandardMaterial({ color: 0xd9d2c3, roughness: 0.6 });
+  const karbon = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.8 });
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const x of [-0.75, 0.75]) for (const z of [-0.45, 0.45]) { const i = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.22, 10), isol); i.position.set(x, yAtap + 0.11, z); g.add(i); }
+  const alas = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 1.1), besi); alas.position.set(0, yAtap + 0.26, 0); g.add(alas);
+  const yE = yAtap + 0.36, yS = yAtap + (yKawat - yAtap) * 0.55, yK = yKawat - 0.06;
+  const engsel = V(-0.7, yE, 0), siku = V(0.85, yS, 0), kepala = V(-0.1, yK - 0.08, 0);
+  for (const z of [-0.28, 0.28]) batang(g, V(-0.7, yE, z), V(0.85, yS, z * 0.4), 0.045, besi); // lengan bawah (rangka ganda menyempit ke siku)
+  batang(g, V(0.85, yS, -0.12), V(0.85, yS, 0.12), 0.05, besi);                              // poros siku
+  batang(g, siku, kepala, 0.04, besi);                                                       // lengan atas
+  batang(g, V(-0.55, yE, 0), V(0.2, yS - 0.25, 0), 0.02, besi);                               // batang pengikut
+  batang(g, V(0.1, yE, 0.35), V(-0.35, yE + 0.35, 0.3), 0.04, besi);                          // silinder pegas angkat
+  const kepalaBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 1.5), besi); kepalaBar.position.set(-0.1, yK - 0.03, 0); g.add(kepalaBar);
+  const lajur = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.035, 1.3), karbon); lajur.position.set(-0.1, yKawat - 0.0175, 0); g.add(lajur);
+  for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.3), besi); t.position.set(-0.1, yK - 0.08, s * 0.86); t.rotation.x = s * 0.6; g.add(t); } // tanduk
+  for (const s of [-1, 1]) batang(g, V(-0.1, yK - 0.05, s * 0.5), kepala, 0.02, besi);
+  return g;
+}
 function templateKRL(sc) {
   if (!sc) return null;
   rapikanMaterial(sc);
@@ -171,6 +212,14 @@ function templateKRL(sc) {
     const perMat = new Map(), pintuMap = new Map(), bogieMap = new Map(), kursi = [];
     gc.traverse((o) => {
       if (!o.isMesh) return;
+      /* Pintu ujung gerbong (GangDoor luar & IntDoor dalam) dibuang: lorong
+         antar gerbong terbuka, jadi dari dalam KRL gerbong sebelah terlihat
+         dan penumpang bisa berjalan menembus rangkaian. */
+      if (/_End[FR]_(GangDoor|IntDoor)$/.test(o.name)) return;
+      /* Pantograf GLB berbentuk gunting (lengan atas tak menyangga kepala,
+         kepala melayang di tengah) -> dibuang kecuali alasnya; diganti
+         pantograf lengan tunggal prosedural (lihat pantografKRL). */
+      if (/_Panto_(Arm|Crossbars|Strip)/.test(o.name)) return;
       const g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
       const nm = o.name; let m;
       if ((m = nm.match(/^Door_.*_(R\d)/))) {
@@ -214,7 +263,23 @@ function templateKRL(sc) {
     sc.traverse((o) => { if (o.isMesh && o.name.startsWith("Gangway_1")) daftar.push(o); });
     const bb = new THREE.Box3(); for (const o of daftar) { const t = new THREE.Box3().setFromObject(o); bb.union(t); }
     const c = bb.getCenter(new THREE.Vector3()); gangwayY = c.y;
-    gangway = daftar.map((o) => { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); g.translate(-c.x, -c.y, -c.z); return { geo: g, mat: o.material }; });
+    /* Gangway GLB berupa balok PEJAL 0,8 x 0,9 yang menutup lorong (antar
+       gerbong tidak terlihat). Diganti lorong BERONGGA dengan ukuran luar
+       yang sama: dinding kiri-kanan, atap & lantai, sedikit dipanjangkan
+       (0,26) supaya rapat menempel ke kedua ujung gerbong (tanpa celah). */
+    const s3 = bb.getSize(new THREE.Vector3()), W = s3.x, H = s3.y, D = Math.max(s3.z, 0.18) + 0.08, t = 0.1;
+    const matDinding = (daftar.find((o) => o.material && o.material.name === "FlatCharcoal") || daftar[0]).material;
+    const matRusuk = (daftar.find((o) => o.material && o.material.name === "FlatBlack") || daftar[0]).material;
+    const kotakG = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+    gangway = [
+      { geo: kotakG(t, H, D, -W / 2 + t / 2, 0, 0), mat: matDinding },
+      { geo: kotakG(t, H, D, W / 2 - t / 2, 0, 0), mat: matDinding },
+      { geo: kotakG(W, t, D, 0, H / 2 - t / 2, 0), mat: matDinding },
+      { geo: kotakG(W - 2 * t, 0.02, D, 0, -H / 2 + 0.01, 0), mat: matRusuk },             // pelat injak
+      { geo: kotakG(W + 0.02, 0.03, 0.03, 0, H / 2 - t, 0), mat: matRusuk },               // rusuk bellow
+      { geo: kotakG(0.03, H, 0.03, -W / 2 + t, 0, 0), mat: matRusuk },
+      { geo: kotakG(0.03, H, 0.03, W / 2 - t, 0, 0), mat: matRusuk },
+    ];
   }
   if (lantaiAtas === null) return null;
   return { cars, gangway, gangwayY, lantaiAtas, skala: 14.2 / pitch };
@@ -253,6 +318,7 @@ export function buatKeretaGLB() {
       const spots = a.panjang > 0.4 ? [-a.panjang / 4, a.panjang / 4] : [0];
       for (const dz of spots) c.userData.kursi.push({ lx: -(a.z + dz) * SK, ly: a.atas * SK + oy - 0.61, lz: a.x * SK, rot: a.x > 0 ? Math.PI : 0, isi: null, lantai: 0.5 });
     }
+    if (i === 1 || i === 2) c.add(pantografKRL(oy + 1.125 * SK, 5.57)); // atap alas GLB; kawat kontak LAA = dek + 6,27 = lokal 5,57
     gerbong.push(c); k.add(c);
   }
   k.userData.gerbong = gerbong;
