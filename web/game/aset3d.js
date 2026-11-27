@@ -29,6 +29,24 @@ function muatSatu(loader, url) {
   });
 }
 
+/* RAPATKAN KACA: panel kaca GLB sering lebih kecil dari bukaannya (celah
+   ±5 cm file antara kaca & tiang/rel/pintu -> terlihat bolong). Geometri
+   kaca diperlebar di kedua sumbu bidangnya sebesar m (satuan file) tiap
+   sisi; tepinya masuk ke balik kusen/rel yang opak sehingga tidak terlihat,
+   tapi celahnya tertutup. Sumbu tertipis (tebal kaca) tidak diubah. */
+function rapatkanKaca(g, m) {
+  g.computeBoundingBox();
+  const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const tipis = s.x <= s.y && s.x <= s.z ? "x" : s.y <= s.z ? "y" : "z";
+  const f = { x: 1, y: 1, z: 1 };
+  for (const k of ["x", "y", "z"]) if (k !== tipis && s[k] > 1e-4) f[k] = (s[k] + 2 * m) / s[k];
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, c.x + (p.getX(i) - c.x) * f.x, c.y + (p.getY(i) - c.y) * f.y, c.z + (p.getZ(i) - c.z) * f.z);
+  p.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+function kacakah(o) { return !!(o.material && o.material.name === "FlatGlass"); }
+
 /* Pindah induk yang aman untuk three r128 (removeFromParent baru r132+). */
 function lepas(o) { if (o.parent) o.parent.remove(o); }
 function rapikanMaterial(sc) {
@@ -69,7 +87,8 @@ function templateRumah(sc) {
     if (!o.isMesh) return;
     const nama = o.material.name || "?";
     if (!perMat.has(nama)) perMat.set(nama, { mat: o.material, geos: [] });
-    perMat.get(nama).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+    const gR = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    perMat.get(nama).geos.push(kacakah(o) ? rapatkanKaca(gR, 0.012) : gR);
   });
   const grup = new THREE.Group();
   for (const ent of perMat.values()) {
@@ -98,6 +117,13 @@ function templateBus(sc) {
   const bb = new THREE.Box3().setFromObject(sc);
   const kursi = []; let lantaiAtas = -Infinity, plafonBawah = null;
   const sasisNama = [];
+  /* dinding dalam tepat di balik kaca depan & belakang (Cabin_WallFront*,
+     Cabin_WallRear) membuat kaca tampak abu-abu buram dari luar & sopir
+     tak bisa melihat jalan -> dibuang. */
+  const buang = [];
+  sc.traverse((o) => { if (o.isMesh && /^Cabin_Wall(Front|Front_R|Rear)$/.test(o.name)) buang.push(o); });
+  for (const o of buang) lepas(o);
+  sc.traverse((o) => { if (o.isMesh && kacakah(o)) o.geometry = rapatkanKaca(o.geometry.clone(), 0.035); });
   sc.traverse((o) => {
     if (!o.isMesh) return;
     if (o.name === "Chassis" || o.name.startsWith("Wheel")) sasisNama.push(o.name);
@@ -221,6 +247,7 @@ function templateKRL(sc) {
          pantograf lengan tunggal prosedural (lihat pantografKRL). */
       if (/_Panto_(Arm|Crossbars|Strip)/.test(o.name)) return;
       const g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      if (kacakah(o)) rapatkanKaca(g, 0.035); // celah 5 cm di tepi pintu & 2 cm di bawah rel atas -> tertutup
       const nm = o.name; let m;
       if ((m = nm.match(/^Door_.*_(R\d)/))) {
         if (!pintuMap.has(m[1])) pintuMap.set(m[1], []);
@@ -336,7 +363,7 @@ function bagianMobil(sc) {
     if (!o.isMesh) return;
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(m4);
     if (o.name.startsWith("Wheel")) kelas.roda.push({ g, warna: o.material.color });
-    else if (o.material.name === "FlatGlass") { g.deleteAttribute("color"); kelas.kaca.push({ g }); }
+    else if (o.material.name === "FlatGlass") { g.deleteAttribute("color"); kelas.kaca.push({ g: rapatkanKaca(g, 0.02) }); }
     else if (o.material.name === "BodyPaint") kelas.badan.push({ g });
     else kelas.detail.push({ g, warna: o.material.color || new THREE.Color(0xffffff) });
   });
@@ -414,7 +441,12 @@ export async function muatAset3D() {
   try { TPL.krl = templateKRL(ambil("krl")); } catch (e) { TPL.krl = null; }
   try { TPL.mobilGeo = bagianMobil(ambil("mobil")); } catch (e) { TPL.mobilGeo = null; }
   for (const n of ["mobil", "mobil_polisi", "ambulans", "becak", "jip", "motor", "truk_bak", "truk_boks", "truk_terpal"]) {
-    const sc = ambil(n); if (sc) { rapikanMaterial(sc); TPL.kendaraan[n] = { scene: sc }; }
+    const sc = ambil(n);
+    if (sc) {
+      rapikanMaterial(sc);
+      sc.traverse((o) => { if (o.isMesh && kacakah(o)) o.geometry = rapatkanKaca(o.geometry.clone(), 0.02); });
+      TPL.kendaraan[n] = { scene: sc };
+    }
   }
   return TPL;
 }
