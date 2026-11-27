@@ -65,6 +65,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       <div class="pm-kualitas">
         <span class="pm-kualitas-judul"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Waktu negara</span>
         <div class="seg" id="seg-waktu">
+          <button type="button" data-waktu="nyata">Nyata</button>
           <button type="button" data-waktu="siang">Siang</button>
           <button type="button" data-waktu="senja">Senja</button>
           <button type="button" data-waktu="malam">Malam</button>

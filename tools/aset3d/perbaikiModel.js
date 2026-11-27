@@ -101,6 +101,31 @@ async function perbaiki(file) {
     }
   }
 
+  // bus: kabin tanpa lampu -> tambah 2 lajur lampu plafon (material
+  // IntLampShade, sama seperti KRL; game menyalakannya). Idempoten.
+  if (nama === "bus.glb" && !root.listNodes().some((n) => n.getName() === "Int_LightStrip_L")) {
+    const plafon = root.listNodes().find((n) => n.getName() === "Cabin_Ceiling");
+    if (plafon) {
+      const k = kotakDunia(plafon), buf = root.listBuffers()[0];
+      const mat = root.listMaterials().find((m) => m.getName() === "IntLampShade") || doc.createMaterial("IntLampShade").setBaseColorFactor([1, 0.97, 0.88, 1]).setEmissiveFactor([1, 0.94, 0.8]).setRoughnessFactor(0.4).setMetallicFactor(0);
+      const scene = root.listScenes()[0];
+      for (const [nm, x] of [["Int_LightStrip_L", -0.24], ["Int_LightStrip_R", 0.24]]) {
+        const w = 0.07, h = 0.012, d = (k.mx[2] - k.mn[2]) - 0.3, y = k.mn[1] - h / 2, z = (k.mn[2] + k.mx[2]) / 2;
+        const hx = w / 2, hy = h / 2, hz = d / 2;
+        const v = [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz], [-hx, hy, -hz], [hx, hy, -hz], [hx, hy, hz], [-hx, hy, hz]];
+        const P = [], N = [], I = [];
+        const muka = [[[0, -1, 0], [0, 1, 2, 3]], [[0, 1, 0], [4, 7, 6, 5]], [[1, 0, 0], [1, 5, 6, 2]], [[-1, 0, 0], [0, 3, 7, 4]], [[0, 0, 1], [3, 2, 6, 7]], [[0, 0, -1], [0, 4, 5, 1]]];
+        for (const [nrm, q] of muka) { const b = P.length / 3; for (const i of q) { P.push(v[i][0] + x, v[i][1] + y, v[i][2] + z); N.push(...nrm); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+        const pr = doc.createPrimitive().setMaterial(mat)
+          .setAttribute("POSITION", doc.createAccessor().setType("VEC3").setArray(new Float32Array(P)).setBuffer(buf))
+          .setAttribute("NORMAL", doc.createAccessor().setType("VEC3").setArray(new Float32Array(N)).setBuffer(buf))
+          .setIndices(doc.createAccessor().setType("SCALAR").setArray(new Uint16Array(I)).setBuffer(buf));
+        scene.addChild(doc.createNode(nm).setMesh(doc.createMesh(nm).addPrimitive(pr)));
+      }
+      log.push("lampu plafon bus ditambah");
+    }
+  }
+
   // rapatkan kaca
   const semua = root.listNodes().filter((n) => n.getMesh()).map((n) => ({ n, k: kotakDunia(n), kaca: namaMat(n) === "FlatGlass", W: n.getWorldMatrix() }));
   const rencana = [];

@@ -20,6 +20,24 @@
      sudah <=4% dari prosedural — tidak diubah. */
 
 const DASAR = "/aset3d/";
+/* Lampu kabin bus & KRL (material IntLampShade di GLB): dinyalakan
+   (emissive) — redup di siang hari, terang di malam hari. */
+export const LAMPU_KABIN = new Set();
+const DALAM_KABIN = new Set(); // permukaan interior (dinding, plafon, lantai, kursi): ikut berpendar malam hari -> kabin tampak terang dari luar
+function kumpulkanLampu(sc) {
+  sc.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const m = o.material;
+    if (m.name === "IntLampShade") { m.emissive = new THREE.Color(0xfff1d6); m.toneMapped = false; LAMPU_KABIN.add(m); }
+    else if (/^Int/.test(m.name) && m.color) { m.emissive = m.color.clone(); DALAM_KABIN.add(m); } // warna sendiri (kursi tetap biru)
+  });
+}
+export function aturLampuKabin(malam) {
+  malam = Math.max(0, Math.min(1, malam));
+  const k = 0.55 + malam * 1.6;
+  for (const m of LAMPU_KABIN) m.emissiveIntensity = k;
+  for (const m of DALAM_KABIN) m.emissiveIntensity = malam * 0.32;
+}
 let TPL = null;
 
 function muatSatu(loader, url) {
@@ -389,6 +407,7 @@ export async function muatAset3D() {
   const hasil = await Promise.all(berkas.map((n) => muatSatu(loader, DASAR + n + ".glb")));
   const ambil = (n) => hasil[berkas.indexOf(n)];
   for (let i = 1; i <= 6; i++) { try { TPL.rumah[i] = templateRumah(ambil("rumah-tipe" + i)); } catch (e) { TPL.rumah[i] = null; } }
+  for (const n of ["bus", "krl"]) { const sc = ambil(n); if (sc) kumpulkanLampu(sc); } // material dipakai bersama semua klon
   try { TPL.bus = templateBus(ambil("bus")); } catch (e) { TPL.bus = null; }
   try { TPL.krl = templateKRL(ambil("krl")); } catch (e) { TPL.krl = null; }
   try { TPL.mobilGeo = bagianMobil(ambil("mobil")); } catch (e) { TPL.mobilGeo = null; }

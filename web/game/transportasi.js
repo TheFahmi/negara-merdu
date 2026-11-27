@@ -21,7 +21,8 @@ import { BUSWAY_Z_DUNIA, perbaruiGerbangBus, tinggiBus } from "./plazaPagar.js";
 import { SWAY, arahHalus, arahSein, goyang, jalurPoligon, jarakKeBelok, kedip, posJalur, sTerdekatJalur, terapkanSway } from "./jalur.js";
 import { bunyiPeristiwa } from "./suara.js";
 import { animasiHidup, animasiJalan, buatKarakter } from "./karakter.js";
-import { buatBusGLB, buatKeretaGLB } from "./aset3d.js";
+import { aturLampuKabin, buatBusGLB, buatKeretaGLB } from "./aset3d.js";
+import { wkt } from "./bersama.js";
 import { batasLampuMerah } from "./kota.js";
 import { buatJam } from "./jam.js";
 

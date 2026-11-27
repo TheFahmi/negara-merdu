@@ -423,7 +423,26 @@
      lompatan di perbatasan segmen. */
   export const URUTAN_SIKLUS = ["siang", "senja", "malam", "senja"];
   export const DURASI_SIKLUS = 240;
+  /* WAKTU NYATA (27 Nov 2026, bawaan): cahaya mengikuti jam dunia nyata di
+     perangkat pemain (WIB untuk pemain di Indonesia). Titik kunci (jam):
+     malam s.d. 04.30 -> fajar (senja) 05.45 -> siang 06.45 ... 16.30 ->
+     senja 17.45 -> malam 18.45. Di antaranya dicampur smoothstep. */
+  export const KUNCI_JAM_NYATA = [[0, "malam"], [4.5, "malam"], [5.75, "senja"], [6.75, "siang"], [16.5, "siang"], [17.75, "senja"], [18.75, "malam"], [24, "malam"]];
+  export function jamNyata(d) { d = d || new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
+  export function parameterJamNyata(jam) {
+    const K = KUNCI_JAM_NYATA;
+    for (let i = 0; i < K.length - 1; i++) {
+      const [j0, a] = K[i], [j1, b] = K[i + 1];
+      if (jam >= j0 && jam <= j1) {
+        if (a === b || j1 === j0) return PRESET_WAKTU[a];
+        const f = (jam - j0) / (j1 - j0), s = f * f * (3 - 2 * f);
+        return campurPresetWaktu(PRESET_WAKTU[a], PRESET_WAKTU[b], s);
+      }
+    }
+    return PRESET_WAKTU.malam;
+  }
   export function parameterWaktu(pilihan, tSiklus) {
+    if (pilihan === "nyata") return parameterJamNyata(jamNyata());
     if (pilihan === "siang" || pilihan === "senja" || pilihan === "malam") return PRESET_WAKTU[pilihan];
     const seg = DURASI_SIKLUS / URUTAN_SIKLUS.length;
     const pos = ((tSiklus % DURASI_SIKLUS) + DURASI_SIKLUS) % DURASI_SIKLUS;

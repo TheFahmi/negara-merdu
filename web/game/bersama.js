@@ -15,10 +15,10 @@ import { $, BLOK_BARIS, BLOK_KOLOM, JALAN, KAPASITAS, KOTA_D, KOTA_W, KUNCI_ANGK
   export const LL_AKTIF = { mat: null, kunci: "" }; // material cakram lampu lalu lintas milik grup kota yang sedang tampil + fase terakhir yang diterapkan (diisi bangunKotaMassal)
   /* Waktu negara (Paket 3 ?v=15): pilihan user tersimpan seperti kualitas;
      bawaan "senja" = golden hour ?v=14 persis. */
-  export let pilihanWaktu = "senja";
+  export let pilihanWaktu = "nyata"; // bawaan: ikut jam dunia nyata
   try {
-    const s = localStorage.getItem("pinarak_waktu");
-    if (s === "siang" || s === "senja" || s === "malam" || s === "siklus") pilihanWaktu = s;
+    const s = localStorage.getItem("pinarak_waktu_v2"); // kunci baru: semua pemain mulai dari waktu nyata
+    if (s === "nyata" || s === "siang" || s === "senja" || s === "malam" || s === "siklus") pilihanWaktu = s;
   } catch (e) {}
   export const LAMPU_JALAN = { matKepala: null }; // material kepala lampu jalan instanced (diisi bangunKotaMassal) — emissive-nya digerakkan fase waktu
   export const MAT_JENDELA = { mat: null };       // material jendela istana negara (diisi pusatKota) — menyala hangat di malam hari
@@ -683,6 +683,7 @@ import { $, BLOK_BARIS, BLOK_KOLOM, JALAN, KAPASITAS, KOTA_D, KOTA_W, KUNCI_ANGK
       b.classList.toggle("on", b.dataset.waktu === pilihanWaktu));
     const info = $("#info-waktu");
     if (!info) return;
+    if (pilihanWaktu === "nyata") { const d = new Date(); info.textContent = "Nyata: mengikuti jam di duniamu (sekarang " + String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0") + ") — pagi, siang, senja & malam datang sendiri."; return; }
     info.textContent = pilihanWaktu === "siang"
       ? "Siang: cahaya terang, lampu jalan padam."
       : pilihanWaktu === "malam"
@@ -693,7 +694,7 @@ import { $, BLOK_BARIS, BLOK_KOLOM, JALAN, KAPASITAS, KOTA_D, KOTA_W, KUNCI_ANGK
   }
   export function setPilihanWaktu(v) {
     pilihanWaktu = v;
-    try { localStorage.setItem("pinarak_waktu", v); } catch (e) {}
+    try { localStorage.setItem("pinarak_waktu_v2", v); } catch (e) {}
     if (v !== "siklus") waktuSiklus = 0;
     perbaruiInfoWaktu();
   }
