@@ -22,7 +22,8 @@ import { SWAY, arahHalus, arahSein, goyang, jalurPoligon, jarakKeBelok, kedip, p
 import { bunyiPeristiwa } from "./suara.js";
 import { animasiHidup, animasiJalan, buatKarakter } from "./karakter.js";
 import { aturLampuKabin, buatBusGLB, buatKeretaGLB } from "./aset3d.js";
-import { wkt } from "./bersama.js";
+import { LL_AKTIF, wkt } from "./bersama.js";
+import { DT_J, geserMerata, modulo, sampel, tabelPeriodik } from "./jadwal.js";
 import { batasLampuMerah } from "./kota.js";
 import { buatJam } from "./jam.js";
 
@@ -51,11 +52,6 @@ const kereta = [], bus = [];
    di depannya ditahan lebih lama sampai jaraknya kembali ~ideal, sehingga
    armada tidak menggerombol (bunching) dan tidak berjarak terlalu jauh. */
 const N_KRL = 4, N_BUS = [7, 4, 4];
-function jarakKeDepan(daftar, o, total, sama) { // jarak lintasan ke kendaraan terdekat di depan pada lintasan yang sama
-  let min = Infinity;
-  for (const x of daftar) { if (x === o || !sama(x)) continue; const d = ((x.s - o.s) % total + total) % total; if (d > 0.01 && d < min) min = d; }
-  return min;
-}
 export const rintanganTransportasi = [];
 
 function teksturBus(warna) {
@@ -826,6 +822,7 @@ export function bangunTransportasi() {
     const b = buatBus(r === 1 ? "#c8102e" : "#e8943a"); grup.add(b);
     bus.push({ g: b, r, s: RUTE[r].R.total * (i / N_BUS[r] + 0.05), v: 0, tunggu: 0, halteTerakhir: -1, halteKini: null });
   }
+  bangunJadwal();
   for (const b of bus) isiAwal(b.g, 2 + Math.floor(Math.random() * 3));      // penumpang awal
   for (const k of kereta) for (const c of k.mobil) isiAwal(c, 2 + Math.floor(Math.random() * 2));
   scene.add(grup);
@@ -870,78 +867,148 @@ function aturGerbong(k) {
   });
 }
 
+/* ================= JADWAL BERSAMA (sinkron multiplayer, 27 Nov 2026) =================
+   Bus & KRL tidak lagi digerakkan fisika per frame dari jam lokal: satu
+   perjalanan acuan per koridor/arah disimulasikan saat muat (jadwal.js)
+   memakai aturan yang sama (tikungan, mendekat halte/peron, lampu lalu
+   lintas) dengan waktu berhenti TETAP, lalu tiap kendaraan membaca tabel
+   pada τ = jamBersama + geser. Semua pemain -> posisi, pintu & halte sama.
+   Warga NPC naik/turun tetap animasi lokal; bila belum selesai saat jadwal
+   berangkat, langkahnya dituntaskan (tidak menahan kendaraan). */
+const DIAM_KRL = 24, DIAM_BUS = 12, DIAM_HUB = 18;
+const JADWAL_KRL = new Map(), JADWAL_BUS = [];
+function simKrl(J, stop) {
+  const urut = stop.slice().sort((a, b) => a.s - b.s), L = J.total;
+  const st = { s: urut[0].s, v: 0, a: DIAM_KRL, b: urut[0].idx, tuju: 1 };
+  return tabelPeriodik(st, (o) => {
+    if (o.a > 0) { o.a -= DT_J; o.v = 0; if (o.a <= 1e-6) { o.a = 0; o.b = -1; } return; }
+    let vMaks = 34;
+    const dB = jarakKeBelok(J, o.s + 6, 160); if (dB < 160) vMaks = Math.min(vMaks, 15 + dB * 0.12);
+    const st2 = urut[o.tuju % urut.length], j0 = modulo(st2.s - o.s, L);
+    if (j0 < 170) vMaks = Math.min(vMaks, Math.max(2.5, Math.sqrt(2 * 3.2 * j0)));
+    o.v += Math.sign(vMaks - o.v) * Math.min(Math.abs(vMaks - o.v), 5 * DT_J);
+    o.s += o.v * DT_J;
+    const j1 = modulo(st2.s - o.s, L);
+    if (j1 < 0.6 || j1 > j0 + 1) { o.s = st2.s; o.v = 0; o.a = DIAM_KRL; o.b = st2.idx; o.tuju = (o.tuju + 1) % urut.length; }
+  }, (o) => (o.a === DIAM_KRL && o.b === urut[0].idx ? "0" : null), { total: L, pakaiFase: false });
+}
+function simBus(r) {
+  const R = r.R, L = R.total, H = r.halte, diam = (i) => (H[i].entri.hub ? DIAM_HUB : DIAM_BUS);
+  const st = { s: H[0].s, v: 0, a: diam(0), b: 0, hT: 0 };
+  const LLf = LL_AKTIF.fase;
+  const T = tabelPeriodik(st, (o, n) => {
+    const fase = faseLaluLintas(n * DT_J); LL_AKTIF.fase = fase;
+    if (o.a > 0) { o.a -= DT_J; o.v = 0; if (o.a <= 1e-6) { o.a = 0; o.b = -1; } return; }
+    const dB = jarakKeBelok(R, o.s + 3, 16);
+    let vM = dB < 16 ? 4.5 + dB * 0.3 : 9; // pelan di tikungan
+    H.forEach((h, i) => { if (i === o.hT) return; const j = modulo(h.s - o.s, L); if (j < 20) vM = Math.min(vM, Math.max(1.5, Math.sqrt(2 * 2.5 * j))); });
+    let dHenti = Infinity, sumbu = null;
+    for (const th of r.henti) { const d = modulo(th.s - o.s, L); if (d > 0.01 && d < dHenti) { dHenti = d; sumbu = th.sumbu; } }
+    if (sumbu && (sumbu === "tb" ? fase.tb : fase.us) !== "hijau" && dHenti < 34) vM = Math.min(vM, dHenti < 0.5 ? 0 : Math.max(0.9, dHenti * 0.55));
+    { const q = posJalur(R, o.s); vM = Math.min(vM, batasLampuMerah(q.x, q.z, q.hx, q.hz, 5.3, o.v)); }
+    o.v += Math.sign(vM - o.v) * Math.min(Math.abs(vM - o.v), (vM < o.v ? 8 : 4) * DT_J);
+    const s0 = o.s; o.s += o.v * DT_J;
+    for (let i = 0; i < H.length; i++) {
+      if (i === o.hT) continue;
+      const j0 = modulo(H[i].s - s0, L), j1 = modulo(H[i].s - o.s, L);
+      if (j1 < 0.6 || j1 > j0 + 1) { o.s = H[i].s; o.v = 0; o.a = diam(i); o.b = i; o.hT = i; break; }
+    }
+  }, (o) => (o.b === 0 && o.a === diam(0) ? "0" : null), { total: L });
+  LL_AKTIF.fase = LLf;
+  return T;
+}
+function bangunJadwal() {
+  for (const J of [JALUR_A, JALUR_B]) {
+    const daftar = kereta.filter((k) => k.J === J); if (!daftar.length) continue;
+    const T = simKrl(J, daftar[0].stop); JADWAL_KRL.set(J, T);
+    geserMerata(T, daftar.length, J === JALUR_B ? T.L * 0.5 / daftar.length : 0).forEach((g, i) => { daftar[i].geser = g; daftar[i].T = T; });
+  }
+  RUTE.forEach((r, ri) => {
+    const daftar = bus.filter((b) => b.r === ri); if (!daftar.length || !r.halte.length) return;
+    const T = simBus(r); JADWAL_BUS[ri] = T;
+    geserMerata(T, daftar.length).forEach((g, i) => { daftar[i].geser = g; daftar[i].T = T; });
+  });
+}
+/* Langkah NPC naik/turun yang belum selesai saat kendaraan berangkat: tuntaskan seketika. */
+function tuntaskan(v) {
+  for (let putar = 0; putar < 6; putar++) {
+    const sisa = AKTIF.filter((o) => o.veh === v); if (!sisa.length) return;
+    for (const o of sisa) {
+      o.tunda = 0;
+      const akhir = o.rute.length ? o.rute[o.rute.length - 1] : null;
+      if (akhir) o.kar.position.set(akhir.x, akhir.y, akhir.z);
+      o.rute = [];
+      if (o.akhir) { const f = o.akhir; o.akhir = null; f(o); } else o.veh = null;
+    }
+  }
+}
+const _smp = { s: 0, v: 0, a: 0, b: -1 };
+/* ---------- Sinkron PENUMPANG pemain (jaringan.js) ----------
+   Pemain yang menumpang menyiarkan "bus:3:lx:lz" / "krl:5:lx:lz" (nomor
+   kendaraan stabil = urutan bangun, sama di semua klien + posisi lokal di
+   lorong). Klien lain menempatkan karakternya DI DALAM kendaraan yang sama
+   (posisinya sudah sama berkat jadwal bersama) — tanpa tertinggal di jalan. */
+export function kodeNaik() {
+  if (!NAIK.aktif || !NAIK.obj) return "";
+  const i = bus.indexOf(NAIK.obj), jenis = i >= 0 ? "bus" : "krl", n = i >= 0 ? i : kereta.indexOf(NAIK.obj);
+  if (n < 0) return "";
+  return jenis + ":" + n + ":" + NAIK.lx.toFixed(2) + ":" + NAIK.lz.toFixed(2);
+}
+const _tp = { x: 0, y: 0, z: 0, yaw: 0, skala: 1 };
+/* Tempat dunia penumpang: kendaraan `jenis` nomor `n`, posisi lokal lx/lz. null bila tak dikenal. */
+export function tempatPenumpang(jenis, n, lx, lz) {
+  let o, x = lx, y;
+  if (jenis === "bus") {
+    const b = bus[n]; if (!b) return null; o = b.g;
+    x = Math.max(-0.95, Math.min(0.95, lx)); lz = Math.max(-4.7, Math.min(3.9, lz));
+    y = o.userData.lantaiY !== undefined ? o.userData.lantaiY : 0.65;
+    _tp.skala = o.userData.skalaPenumpang || 1;
+  } else if (jenis === "krl") {
+    const k = kereta[n]; if (!k) return null;
+    const ci = Math.max(0, Math.min(k.mobil.length - 1, Math.round(-lx / 14.2)));
+    o = k.mobil[ci]; x = Math.max(-47.2, Math.min(4.6, lx)) + ci * 14.2; lz = Math.max(-0.95, Math.min(0.95, lz)); y = 0.5;
+    _tp.skala = o.userData.skalaPenumpang || 1;
+  } else return null;
+  const w = duniaDari(o, x, y, lz);
+  _tp.x = w.x; _tp.y = w.y; _tp.z = w.z; _tp.yaw = o.rotation.y;
+  return _tp;
+}
+
 export function perbaruiTransportasi(t, dt) {
-  const fase = faseLaluLintas(t); // fase lampu kota yang sama dengan tiang & mobil
+  /* t = JAM BERSAMA (detik, sama untuk semua pemain) — posisi dari jadwal */
   for (const k of kereta) {
+    if (!k.T) continue;
+    sampel(k.T, t + k.geser, _smp);
+    const stLalu = k.stasiunKini;
+    k.s = _smp.s; k.v = _smp.v; k.berhenti = _smp.a; k.stasiunKini = _smp.b;
+    if (k.siap) { // peristiwa lokal (warga NPC & suara) saat jadwal tiba/berangkat
+      if (stLalu < 0 && k.stasiunKini >= 0) peristiwaKeretaBerhenti(k, k.stasiunKini);
+      else if (stLalu >= 0 && k.stasiunKini < 0) { tuntaskan(k); bunyiPeristiwa("krlBerangkat", k.mobil[1].position); }
+    }
+    k.siap = true;
     // pintu KRL: buka di sisi peron selama berhenti, menutup 2,5 dtk sebelum berangkat
     const sasaranK = k.berhenti > 2.5 ? 1 : 0;
     if (k.buka === undefined) k.buka = 0;
     if (k.buka !== sasaranK) { k.buka += Math.sign(sasaranK - k.buka) * Math.min(Math.abs(sasaranK - k.buka), dt / 0.9); perbaruiPintuKrl(k); }
-    if (k.berhenti > 0) {
-      k.tahan = (k.tahan || 0) + dt;
-      if (k.berhenti - dt <= 2.6 && sibuk(k) && k.tahan < 40) { k.berhenti = 2.6; continue; } // tunggu penumpang selesai
-      if (k.berhenti - dt <= 2.6 && k.tahan < 45) { // atur headway: tahan bila terlalu rapat dengan KRL di depan
-        const ideal = k.J.total / N_KRL, depan = jarakKeDepan(kereta, k, k.J.total, (x) => x.J === k.J);
-        if (depan < ideal * 0.8) { k.berhenti = 2.6; continue; }
-      }
-      k.berhenti -= dt; if (k.berhenti <= 0) k.tahan = 0;
-      if (k.berhenti <= 0) { k.sudahIdx = k.stasiunKini; k.stasiunKini = -1; bunyiPeristiwa("krlBerangkat", k.mobil[1].position); }
-      aturGerbong(k); goyangKrl(k, dt); // ayunan rem mereda saat berhenti
-      continue;
-    }
-    let vMaks = 34;
-    { // jarak aman ke KRL di depan (panjang rangkaian ±86 m + jarak aman 60 m)
-      const depan = jarakKeDepan(kereta, k, k.J.total, (x) => x.J === k.J);
-      vMaks = Math.min(vMaks, Math.sqrt(2 * 2.6 * Math.max(0, depan - 120)));
-    }
-    const dB = jarakKeBelok(k.J, k.s + 6, 160); // melambat sebelum & selama tikungan
-    if (dB < 160) vMaks = Math.min(vMaks, 15 + dB * 0.12);
-    for (const st of k.stop) {
-      if (st.idx === k.sudahIdx) continue;
-      const jarak = ((st.s - k.s) % k.J.total + k.J.total) % k.J.total;
-      if (jarak < 170) vMaks = Math.min(vMaks, Math.max(2.5, Math.sqrt(2 * 3.2 * jarak)));
-      if (jarak < 0.6) { k.v = 0; k.berhenti = 14; k.stasiunKini = st.idx; peristiwaKeretaBerhenti(k, st.idx); break; }
-    }
-    k.v += Math.sign(vMaks - k.v) * Math.min(Math.abs(vMaks - k.v), 5 * dt);
-    k.s = (k.s + k.v * dt) % k.J.total;
-    if (k.sudahIdx >= 0) { const st = k.stop.find((x) => x.idx === k.sudahIdx); const lewat = ((k.s - st.s) % k.J.total + k.J.total) % k.J.total; if (lewat > 300 && lewat < k.J.total - 300) k.sudahIdx = -1; }
     aturGerbong(k);
     goyangKrl(k, dt);
   }
   if (!RUTE.length) return;
-  /* HEADWAY per koridor: jarak target antarbus = keliling rute koridor /
-     jumlah busnya; dipakai untuk menahan berangkat dari halte dan
-     membatasi kecepatan kejar — supaya bus tidak menumpuk/beriringan. */
-  const perKoridor = RUTE.map((kor, ri) => ({ kor, daftar: bus.filter((x) => x.r === ri) }));
-  for (const { kor, daftar } of perKoridor) {
-    const TARGET = kor.R.total / Math.max(1, daftar.length);
-    for (const b of daftar) {
-      let gap = Infinity;
-      for (const o of daftar) { if (o === b) continue; const d = ((o.s - b.s) % kor.R.total + kor.R.total) % kor.R.total; if (d > 0.01 && d < gap) gap = d; }
-      b.gap = daftar.length > 1 ? gap : TARGET;
-    }
-  }
   for (const b of bus) {
     const r = RUTE[b.r];
-    if (b.tunggu > 0 && b.tunggu - dt <= 1.3 && sibuk(b) && (b.tahan = (b.tahan || 0) + dt) < 30) { b.tunggu = 1.3; b.v = 0; } // pintu terbuka sampai penumpang selesai
-    else if (b.tunggu > 0) { b.tunggu -= dt; b.v = 0; if (b.tunggu <= 0) { b.tahan = 0; const db = perKoridor[b.r].daftar; if (db.length > 1 && b.gap < (r.R.total / db.length) * 0.85) b.tunggu = 0.5; else { bunyiPeristiwa("busBerangkat", b.g.position); if (b.halteKini && b.halteKini.entri) b.halteKini.entri.isiUlang = 9 + Math.random() * 8; b.halteKini = null; } } }
-    else {
-      const dB = jarakKeBelok(r.R, b.s + 3, 16), vMaks = dB < 16 ? 4.5 + dB * 0.3 : 9; // pelan di tikungan
-      let vM = vMaks;
-      r.halte.forEach((h, i) => { if (i === b.halteTerakhir) return; const j = ((h.s - b.s) % r.R.total + r.R.total) % r.R.total; if (j < 20) vM = Math.min(vM, Math.max(1.5, Math.sqrt(2 * 2.5 * j))); });
-      const db2 = perKoridor[b.r].daftar; // headway: jangan menabrak/menumpuk di belakang bus depan
-      if (db2.length > 1) { const TARGET2 = r.R.total / db2.length; vM = Math.min(vM, b.gap < 60 ? Math.max(0, (b.gap - 14) * 0.3) : Math.min(9, Math.max(4, 9 * b.gap / TARGET2))); }
-      /* Lampu lalu lintas: melambat ke garis henti persimpangan berikutnya
-         bila fase sumbu gerak bus bukan hijau (merah/kuning = berhenti,
-         sama seperti mobil kota); bus yang sudah melewati garis henti
-         lanjut menyeberang. */
-      let dHenti = Infinity, sumbuHenti = null;
-      for (const th of r.henti) { const d = ((th.s - b.s) % r.R.total + r.R.total) % r.R.total; if (d > 0.01 && d < dHenti) { dHenti = d; sumbuHenti = th.sumbu; } }
-      if (sumbuHenti && (sumbuHenti === "tb" ? fase.tb : fase.us) !== "hijau" && dHenti < 34) vM = Math.min(vM, dHenti < 0.5 ? 0 : Math.max(0.9, dHenti * 0.55));
-      { const q = posJalur(r.R, b.s); vM = Math.min(vM, batasLampuMerah(q.x, q.z, q.hx, q.hz, 5.3, b.v)); } // lampu merah: berhenti di belakang garis henti
-      b.v += Math.sign(vM - b.v) * Math.min(Math.abs(vM - b.v), (vM < b.v ? 8 : 4) * dt);
-      b.s = (b.s + b.v * dt) % r.R.total;
-      r.halte.forEach((h, i) => { if (i !== b.halteTerakhir && Math.abs(((b.s - h.s) % r.R.total + r.R.total) % r.R.total) < 0.6) { b.tunggu = 7; b.halteTerakhir = i; b.halteKini = h; peristiwaBusBerhenti(b, h.entri); } });
+    if (b.T) {
+      sampel(b.T, t + b.geser, _smp);
+      const hLalu = b.halteIdx === undefined ? -1 : b.halteIdx;
+      b.s = _smp.s; b.v = _smp.v; b.tunggu = _smp.a; b.halteIdx = _smp.b;
+      if (b.siap) {
+        if (hLalu < 0 && b.halteIdx >= 0) { b.halteKini = r.halte[b.halteIdx]; peristiwaBusBerhenti(b, b.halteKini.entri); }
+        else if (hLalu >= 0 && b.halteIdx < 0) {
+          tuntaskan(b); bunyiPeristiwa("busBerangkat", b.g.position);
+          if (b.halteKini && b.halteKini.entri) b.halteKini.entri.isiUlang = 9 + Math.random() * 8;
+        }
+      }
+      b.halteKini = b.halteIdx >= 0 ? r.halte[b.halteIdx] : null;
+      b.siap = true;
     }
     const sasaranB = b.tunggu > 1.2 ? 1 : 0; // pintu bus: buka di halte, tutup sebelum jalan
     if (b.buka === undefined) b.buka = 0;
@@ -956,7 +1023,7 @@ export function perbaruiTransportasi(t, dt) {
       for (const r of b.g.userData.roda) r.rotation.x += putar;
     }
     { // lampu rem & sein bus (sein juga menyala saat keluar dari halte = menepi/ masuk lajur)
-      const L = b.g.userData.lampu, tNow = performance.now() / 1000;
+      const L = b.g.userData.lampu, tNow = t; // jam bersama: kedip sein sama di semua layar
       const rem = b.tunggu > 0 || b.v < 0.5 || (b.vLalu !== undefined && b.v < b.vLalu - 0.01);
       b.vLalu = b.v;
       L.matRem.color.setHex(rem ? 0xff2a2a : 0x8a1212);

@@ -27,8 +27,10 @@ import { bangunKeamananIstana, bangunPatroliPolisi, perbaruiKeamanan } from "./k
 import { bangunTransportasi, perbaruiTransportasi, posisiSuaraKendaraan, rintanganTransportasi } from "./transportasi.js";
 import { pasangPengaturanSuara, perbaruiSuara } from "./suara.js";
 import { wkt } from "./bersama.js";
+import { mulaiJamBersama, tBersama } from "./jamBersama.js";
 
   /* ================= ANIMASI ================= */
+  mulaiJamBersama();
   export const jam = new THREE.Clock();
   export let waktuLalu = 0;
   export function animasi() {
@@ -37,7 +39,10 @@ import { wkt } from "./bersama.js";
     pantauFrame(kiniMs); // tangga kualitas otomatis (frameTerakhirMs milik bersama.js)
     const t = jam.getElapsedTime();
     const dt = Math.min(0.05, Math.max(0, t - waktuLalu)); waktuLalu = t;
-    perbaruiTransportasi(t, dt); // kereta & bus — SEBELUM kamera: penumpang menempel tanpa tertinggal 1 frame (t untuk fase lampu)
+    /* tB = JAM BERSAMA (jam server): kendaraan & lampu lalu lintas memakai
+       ini supaya posisi/fase SAMA di layar semua pemain (jamBersama.js). */
+    const tB = tBersama();
+    perbaruiTransportasi(tB, dt); // kereta & bus — SEBELUM kamera: penumpang menempel tanpa tertinggal 1 frame (t untuk fase lampu)
     if (modeKamera === "orbit") {
       putarOrbitBilaOtomatis(); // theta & keadaan interaksi milik kamera.js
       terapkanKamera();
@@ -84,9 +89,9 @@ import { wkt } from "./bersama.js";
     gambarMinimap();
     tambahWaktuSiklus(dt); // waktuSiklus milik bersama.js
     terapkanWaktu(dt, false); // fase cahaya: lerp halus ke preset aktif (Paket 3 ?v=15)
-    perbaruiLaluLintas(t);
+    perbaruiLaluLintas(tB);
     perbaruiIklan(t);
-    perbaruiMobil(dt, t);
+    perbaruiMobil(dt, tB);
     perbaruiApartemen(dt, t); // lift Residensia 10 (kembali diam-diam bila belum terbangun)
     // DIMATIKAN 22 Nov (keputusan Fahmi): sistem mobil berjalan kendaraan.js
     // (±320) dimatikan, yang hidup hanya arteri kota.js (64 mobil).
@@ -99,7 +104,7 @@ import { wkt } from "./bersama.js";
     perbaruiPlazaRamai(dt, t);
     perbaruiGedungKaca(dt, t);
     perbaruiJam();
-    perbaruiKeamanan(dt, t); // semua jam analog real time // band, penonton, air mancur menari, umbul-umbul, merpati
+    perbaruiKeamanan(dt, tB); // semua jam analog real time // band, penonton, air mancur menari, umbul-umbul, merpati
     if (animasiKades) {
       animasiKades.position.y = 0.49 + Math.abs(Math.sin(t * 2)) * 0.05; // basis pelataran istana 0.34 (?v=24)
       animasiHidup(animasiKades, t, true);

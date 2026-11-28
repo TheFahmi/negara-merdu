@@ -46,6 +46,8 @@ type PemainView struct {
 	X       float64     `json:"x"`
 	Z       float64     `json:"z"`
 	Yaw     float64     `json:"yaw"`
+	Y       float64     `json:"y"`              // tinggi pijak (peron, tangga, lantai kendaraan)
+	Naik    string      `json:"naik,omitempty"` // kendaraan yang ditumpangi ("bus:3", "krl:5:2"), "" = jalan kaki
 	Jabatan *string     `json:"jabatan"`
 	Rupa    *warga.Rupa `json:"rupa,omitempty"` // kustom karakter
 }
@@ -55,13 +57,15 @@ type pemain struct {
 	x    float64
 	z    float64
 	yaw  float64
+	y    float64
+	naik string
 	n    int // jumlah koneksi username ini
 }
 
 func (p *pemain) publik() PemainView {
 	return PemainView{
 		U: p.rupa.Username, Baju: p.rupa.WarnaBaju, Kulit: p.rupa.WarnaKulit,
-		Topi: p.rupa.Topi, X: p.x, Z: p.z, Yaw: p.yaw, Jabatan: p.rupa.Jabatan,
+		Topi: p.rupa.Topi, X: p.x, Z: p.z, Yaw: p.yaw, Y: p.y, Naik: p.naik, Jabatan: p.rupa.Jabatan,
 		Rupa: p.rupa.Rupa,
 	}
 }
@@ -439,17 +443,24 @@ func (h *Hub) pesan(k *Klien, data []byte) {
 		x = math.Max(-db.BatasX, math.Min(db.BatasX, x))
 		z = math.Max(-db.BatasZ, math.Min(db.BatasZ, z))
 		yaw = math.Max(-1e4, math.Min(1e4, yaw))
+		// opsional (27 Nov 2026): y = tinggi pijak, naik = kendaraan yang ditumpangi
+		y, _ := keFloat(msg["y"])
+		y = math.Max(-1000, math.Min(500, y))
+		naik, _ := msg["naik"].(string)
+		if len(naik) > 24 {
+			naik = naik[:24]
+		}
 		h.mu.Lock()
 		p, ada := h.pemain[*k.username]
 		if ada {
-			p.x, p.z, p.yaw = x, z, yaw
+			p.x, p.z, p.yaw, p.y, p.naik = x, z, yaw, y, naik
 		}
 		h.mu.Unlock()
 		if !ada {
 			return
 		}
 		h.siar(map[string]any{
-			"jenis": "posisi", "u": *k.username, "x": x, "z": z, "yaw": yaw,
+			"jenis": "posisi", "u": *k.username, "x": x, "z": z, "yaw": yaw, "y": y, "naik": naik,
 		}, k)
 	case "chat":
 		if k.username == nil {

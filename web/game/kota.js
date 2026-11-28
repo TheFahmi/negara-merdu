@@ -6,6 +6,7 @@ import { BLOK_BARIS, BLOK_KOLOM, JALAN, SKALA_MOBIL, KAV_PITCH, PER_BLOK, RESERV
 import { bangunRagamLahan, saringPersimpangan } from "./ragam.js";
 import { SWAY, arahHalus, arahSein, goyang, jalurPoligon, jarakKeBelok, kedip, matriksSway, posJalur } from "./jalur.js";
 import { PERSIMPANGAN_DITUTUP } from "./plazaPagar.js";
+import { DT_J, geserMerata, sampel, tabelPeriodik } from "./jadwal.js";
 import { IM_LINGKUNGAN, LAMPU_JALAN, LL_AKTIF, PARAM, TEX_ATAP, TEX_DINDING, gabungBerwarna, gabungGeometri, geometriAtapPelana, geometriDetailMassal, plafonTerang, geometriPagar, rumahDetailSet, rumahTerisi, scene, warnaPemilik } from "./bersama.js";
 
   export function bangunKotaMassal() {
@@ -432,10 +433,15 @@ geoKepalaL.translate(1.02, 4.80, 0);
       [kotakRute(20, 36, 30, 40, true), 6], [kotakRute(44, 60, 10, 20, true), 6],
       [kotakRute(20, 44, 10, 20, false), 6], [kotakRute(44, 60, 30, 40, false), 6],
     ];
-    RUTE_MOBIL.forEach(([J, n]) => {
+    /* Jadwal bersama (27 Nov 2026): semua mobil satu rute berbagi SATU
+       tabel perjalanan (kecepatan rute sama -> tak pernah saling menyusul),
+       digeser kelipatan 22 dtk supaya lampu tetap cocok. */
+    RUTE_MOBIL.forEach(([J, n], ri) => {
+      const T = tabelMobil(J, 15 + hashInt(ri * 31 + 7) * 8, 2.13 * SKALA_MOBIL);
+      const geser = geserMerata(T, n, hashInt(ri * 17 + 3) * T.L);
       for (let m = 0; m < n; m++) {
         const idx = daftar.length;
-        daftar.push({ J, s: J.total * (m + hashInt(idx * 17 + 3) * 0.4) / n, v: 0, kec: 15 + hashInt(idx * 31 + 7) * 8, warna: PALET_MOBIL[idx % PALET_MOBIL.length], x: 0, z: 0, hx: 0, hz: 1 });
+        daftar.push({ J, T, geser: geser[m], s: 0, v: 0, warna: PALET_MOBIL[idx % PALET_MOBIL.length], x: 0, z: 0, hx: 0, hz: 1, dorong: 0 });
       }
     });
 
@@ -518,34 +524,55 @@ geoKepalaL.translate(1.02, 4.80, 0);
     if (f === "kuning" && v * v / (2 * REM) > keGaris + 0.5) return Infinity; // tak sempat berhenti
     return keGaris > 60 ? Infinity : Math.sqrt(2 * REM * Math.max(0, keGaris));
   }
+  /* Tabel perjalanan satu mobil acuan di rute J (jadwal.js): tikungan &
+     lampu merah (fase dari waktu simulasi = fase jam bersama). a = rem. */
+  export function tabelMobil(J, kec, moncong) {
+    const LLf = LL_AKTIF.fase;
+    const T = tabelPeriodik({ s: 0, v: 0, a: 1 }, (o, n) => {
+      LL_AKTIF.fase = faseLaluLintas(n * DT_J);
+      let vMaks = kec;
+      const dB = jarakKeBelok(J, o.s + 3, 30); if (dB < 30) vMaks = Math.min(vMaks, 7 + dB * 0.4);
+      const p = posJalur(J, o.s);
+      vMaks = Math.min(vMaks, batasLampuMerah(p.x, p.z, p.hx, p.hz, moncong, o.v));
+      o.a = o.v < 0.5 || vMaks < o.v - 0.3 ? 1 : 0;
+      o.v += Math.sign(vMaks - o.v) * Math.min(Math.abs(vMaks - o.v), (vMaks < o.v ? 14 : 5) * DT_J);
+      o.s += o.v * DT_J;
+    }, (o) => (o.v === 0 ? String(o.s) : null), { total: J.total });
+    LL_AKTIF.fase = LLf;
+    return T;
+  }
+  const _smpM = { s: 0, v: 0, a: 0, b: -1 };
   export function perbaruiMobil(dt, t) {
     const { imBodi, imDetail, daftar } = MOBIL_AKTIF;
     if (!imBodi || !daftar.length) return;
-    LL_AKTIF.fase = faseLaluLintas(t);
+    LL_AKTIF.fase = faseLaluLintas(t); // t = jam bersama
+    for (const m of daftar) {
+      sampel(m.T, t + m.geser, _smpM);
+      m.sJ = _smpM.s; m.v = _smpM.v; m.rem = _smpM.a > 0.5;
+      const q = posJalur(m.J, m.sJ), ql = Math.hypot(q.hx, q.hz) || 1;
+      m.x = q.x; m.z = q.z; m.hx = q.hx / ql; m.hz = q.hz / ql;
+    }
+    /* Antre lintas rute: rute berbeda bisa berbagi lajur; mobil yang terlalu
+       dekat di belakang mobil lain ditahan mundur sepanjang jalurnya. Hanya
+       dari posisi jadwal -> sama di semua layar (dihaluskan lokal). */
     for (let i = 0; i < daftar.length; i++) {
       const m = daftar[i];
-      let vMaks = m.kec;
-      // tikungan di depan: melambat (lintasan bulat r ±9 -> ±8 m/s)
-      const dB = jarakKeBelok(m.J, m.s + 3, 30);
-      if (dB < 30) vMaks = Math.min(vMaks, 7 + dB * 0.4);
-      // lampu lalu lintas: berhenti dengan moncong DI BELAKANG garis henti (sebelum zebra cross)
-      const p = posJalur(m.J, m.s);
-      vMaks = Math.min(vMaks, batasLampuMerah(p.x, p.z, p.hx, p.hz, 2.13 * SKALA_MOBIL, m.v));
-      // antre: mobil lain di depan pada lajur yang sama (semua rute)
-      const fl = Math.hypot(p.hx, p.hz) || 1, fx = p.hx / fl, fz = p.hz / fl;
+      let mundur = 0;
       for (let j = 0; j < daftar.length; j++) {
         if (j === i) continue;
-        const o = daftar[j], dx = o.x - p.x, dz = o.z - p.z, maju = dx * fx + dz * fz;
-        if (maju <= 0 || maju > 14) continue;
-        if (Math.abs(dx * fz - dz * fx) > 1.8 || o.hx * fx + o.hz * fz < 0.5) continue;
-        vMaks = Math.min(vMaks, Math.max(0, (maju - 8.5) * 2.2));
+        const o = daftar[j], dx = o.x - m.x, dz = o.z - m.z;
+        let maju = dx * m.hx + dz * m.hz;
+        if (Math.abs(maju) < 0.05) maju = j < i ? 0.05 : -1; // tepat berimpit: nomor lebih besar mengalah
+        if (maju <= 0 || maju > 8.5) continue;
+        if (Math.abs(dx * m.hz - dz * m.hx) > 1.8 || o.hx * m.hx + o.hz * m.hz < 0.5) continue;
+        mundur = Math.max(mundur, 8.5 - maju);
       }
-      if (dt > 0) {
-        m.v += Math.sign(vMaks - m.v) * Math.min(Math.abs(vMaks - m.v), (vMaks < m.v ? 14 : 5) * dt);
-        m.s = (m.s + m.v * dt) % m.J.total;
-      }
-      const q = posJalur(m.J, m.s), ql = Math.hypot(q.hx, q.hz) || 1;
-      m.x = q.x; m.z = q.z; m.hx = q.hx / ql; m.hz = q.hz / ql;
+      m.dorong += (mundur - m.dorong) * Math.min(1, dt * 5);
+      m.s = m.sJ - m.dorong;
+    }
+    for (let i = 0; i < daftar.length; i++) {
+      const m = daftar[i];
+      const q = posJalur(m.J, m.s);
       const yawM = arahHalus(m.J, m.s, 2), gM = goyang(m.goy || (m.goy = {}), dt, yawM, m.v, SWAY.mobil, t);
       // sway: bodi berayun di titik putar setinggi as roda; roda hanya ikut arah
       matriksSway(_dummyM.matrix, _mRoda, q.x, gM.naik || 0, q.z, yawM, gM.pitch, gM.rollTampil || 0, PIVOT_MOBIL, SKALA_MOBIL);
@@ -557,7 +584,7 @@ geoKepalaL.translate(1.02, 4.80, 0);
       if (L) {
         L.imDepan.setMatrixAt(i, _dummyM.matrix);
         L.imRem.setMatrixAt(i, _dummyM.matrix);
-        const rem = m.v < 0.5 || vMaks < m.v - 0.3; // berhenti / melambat
+        const rem = m.rem; // berhenti / melambat (dari jadwal)
         if (m.remNyala !== rem) { m.remNyala = rem; L.imRem.setColorAt(i, _cLampu.setHex(rem ? 0xff2a2a : 0x8a1212)); L.remBerubah = true; }
         const sein = arahSein(m.J, m.s, 24), nyala = sein !== 0 && kedip(t, i * 0.13);
         L.imSeinK.setMatrixAt(i, nyala && sein > 0 ? _dummyM.matrix : NOL);

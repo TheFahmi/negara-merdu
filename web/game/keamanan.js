@@ -13,9 +13,10 @@ import { buatMobil } from "./mobilGeo.js";
 import { JALAN, PUSAT_X, PUSAT_Z, SKALA_KARAKTER, SKALA_MOBIL, Z_ISTANA, SKALA_ISTANA, sudutBlok } from "./inti.js";
 import { M, kotak, scene } from "./bersama.js";
 import { animasiHidup, animasiJalan, buatKarakter } from "./karakter.js";
-import { SWAY, arahHalus, arahSein, goyang, jalurPoligon, jarakKeBelok, kedip, posJalur, terapkanSway } from "./jalur.js";
+import { SWAY, arahHalus, arahSein, goyang, jalurPoligon, kedip, posJalur, terapkanSway } from "./jalur.js";
 import { PIVOT_MOBIL } from "./mobilGeo.js";
-import { batasLampuMerah } from "./kota.js";
+import { tabelMobil } from "./kota.js";
+import { geserMerata, sampel } from "./jadwal.js";
 import { buatPolisiGLB } from "./aset3d.js";
 
 export const WARNA_POLISI = { baju: "#8b6b45", celana: "#3d2b1f" };
@@ -138,14 +139,18 @@ export function bangunPatroliPolisi(parkir) {
     [kotakR(20, 44, 16, 32, true), 1], [kotakR(36, 60, 18, 40, false), 1],
   ];
   let n = 0;
-  for (const [J, jml] of RUTE) for (let i = 0; i < jml; i++) {
-    const g = buatMobilPolisi(); grup.add(g);
-    PATROLI.push({ g, J, s: J.total * (i / jml + n * 0.13) % J.total, v: 0, kec: 13 + (n % 3) * 2, fase: n * 0.37 }); n++;
-  }
+  RUTE.forEach(([J, jml], ri) => { // jadwal bersama: satu tabel per rute (kota.js tabelMobil), sama di semua layar
+    const T = tabelMobil(J, 13 + (ri % 3) * 2, 2.15 * SKALA_MOBIL), geser = geserMerata(T, jml, T.L * ((ri * 0.13) % 1));
+    for (let i = 0; i < jml; i++) {
+      const g = buatMobilPolisi(); grup.add(g);
+      PATROLI.push({ g, J, T, geser: geser[i], s: 0, v: 0, fase: n * 0.37 }); n++;
+    }
+  });
   for (const p of parkir || []) { const g = buatMobilPolisi(); g.position.set(p.x, 0.3, p.z); g.rotation.y = p.ry || 0; grup.add(g); PATROLI.push({ g, diam: true, fase: p.x * 0.01 }); }
   return grup;
 }
 
+const _smpP = { s: 0, v: 0, a: 0, b: -1 };
 export function perbaruiKeamanan(dt, t) {
   for (const p of PETUGAS) {
     const k = p.kar;
@@ -163,16 +168,12 @@ export function perbaruiKeamanan(dt, t) {
     const u = m.g.userData, blink = Math.floor((t + m.fase) * 6) % 2 === 0;
     u.merah.material.color.setHex(blink ? 0xff2020 : 0x400000); u.biru.material.color.setHex(blink ? 0x000040 : 0x2050ff);
     if (m.diam) continue;
-    let vMaks = m.kec;
-    const dB = jarakKeBelok(m.J, m.s + 3, 30); if (dB < 30) vMaks = Math.min(vMaks, 7 + dB * 0.4);
-    const p = posJalur(m.J, m.s);
-    vMaks = Math.min(vMaks, batasLampuMerah(p.x, p.z, p.hx, p.hz, 2.15 * SKALA_MOBIL, m.v));
-    m.v += Math.sign(vMaks - m.v) * Math.min(Math.abs(vMaks - m.v), (vMaks < m.v ? 12 : 4) * dt);
-    m.s = (m.s + m.v * dt) % m.J.total;
+    sampel(m.T, t + m.geser, _smpP); // t = jam bersama
+    m.s = _smpP.s; m.v = _smpP.v;
     const q = posJalur(m.J, m.s);
     const yawP = arahHalus(m.J, m.s, 2), gP = goyang(m.goy || (m.goy = {}), dt, yawP, m.v, SWAY.mobil, t);
     terapkanSway(m.g, q.x, 0.02 + (gP.naik || 0), q.z, yawP, gP.pitch, gP.rollTampil || 0, PIVOT_MOBIL, m.g.userData.sasis); // sway: bodi berayun, roda tegak
-    u.rem.color.setHex(m.v < 0.5 || vMaks < m.v - 0.3 ? 0xff2a2a : 0x8a1212);
+    u.rem.color.setHex(_smpP.a > 0.5 ? 0xff2a2a : 0x8a1212);
     const arah = arahSein(m.J, m.s, 24), nyala = arah !== 0 && kedip(t, m.fase);
     for (const s of u.seinM[1]) s.visible = nyala && arah > 0; for (const s of u.seinM[-1]) s.visible = nyala && arah < 0;
   }

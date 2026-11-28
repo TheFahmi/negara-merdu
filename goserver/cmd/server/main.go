@@ -209,6 +209,10 @@ func main() {
 	statis := sajiStatis(konf.DirPublik)
 
 	akar := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Jam server (ms) di setiap respons: klien menyamakan jamnya supaya bus,
+		// KRL & lampu lalu lintas berada di posisi/fase yang SAMA untuk semua pemain.
+		w.Header().Set("X-Waktu-Ms", strconv.FormatInt(time.Now().UnixMilli(), 10))
+		w.Header().Set("Access-Control-Expose-Headers", "X-Waktu-Ms")
 		p := r.URL.Path
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
@@ -225,6 +229,11 @@ func main() {
 				return
 			case "/api/statistik":
 				wargaH.Statistik(w, r)
+				return
+			case "/api/waktu": // jam server untuk sinkron kendaraan & lampu lalu lintas
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", "no-store")
+				_, _ = w.Write([]byte(`{"ms":` + strconv.FormatInt(time.Now().UnixMilli(), 10) + `}`))
 				return
 			case "/api/saya":
 				wargaH.Saya(w, r)

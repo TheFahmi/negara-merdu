@@ -6,6 +6,7 @@ import { SUMBER_BERSAMA, animasiHidup, animasiJalan, buatKarakter, buatLabel } f
 import { diInterior, interiorKonteks } from "./rumah.js";
 import { dr, fp, modeKamera, target, tp } from "./kamera.js";
 import { sesi } from "./ui.js";
+import { kodeNaik, tempatPenumpang } from "./transportasi.js";
 
   /* ================= MULTIPLAYER + CHAT BALAI DESA =================
      WebSocket ke /ws (token sesi di query). Warga login tampil sebagai
@@ -26,7 +27,7 @@ import { sesi } from "./ui.js";
   export let langkahBackoff = 0, wsJagaTimer = null;
   export const antreChat = [];
   export const ANTRE_CHAT_MAKS = 5;
-  export let posTerakhir = { x: null, z: null, yaw: null }, posKirimTerakhir = 0;
+  export let posTerakhir = { x: null, z: null, yaw: null, y: 0, naik: "" }, posKirimTerakhir = 0;
   export let renderSegarTerakhir = 0;
   export let chatBelumDibaca = 0, catatanTimer = null;
 
@@ -64,6 +65,12 @@ import { sesi } from "./ui.js";
     sp.scale.set(6.4, 2.8, 1);
     return sp;
   }
+  function uraiNaik(kode) { // "bus:3:0.20:-1.50" -> {jenis, n, lx, lz}
+    const b = typeof kode === "string" && kode ? kode.split(":") : null;
+    if (!b || b.length !== 4 || !(b[0] === "bus" || b[0] === "krl")) return null;
+    const o = { jenis: b[0], n: +b[1], lx: +b[2], lz: +b[3] };
+    return Number.isFinite(o.n) && Number.isFinite(o.lx) && Number.isFinite(o.lz) ? o : null;
+  }
   export function tambahPemain(d) {
     if (!d || !d.u) return;
     if (sesi.saya && d.u === sesi.saya.username) return; // diri sendiri tidak di-render
@@ -71,10 +78,12 @@ import { sesi } from "./ui.js";
     if (lama) { lama.baju = d.baju; lama.kulit = d.kulit; lama.topi = d.topi; lama.rupa = d.rupa || null; lama.jabatan = d.jabatan || null; return; }
     pemainOnline.set(d.u, {
       baju: d.baju, kulit: d.kulit, topi: d.topi, rupa: d.rupa || null, jabatan: d.jabatan || null,
-      x: d.x || 0, z: d.z || 0, yaw: d.yaw || 0,
+      x: d.x || 0, z: d.z || 0, yaw: d.yaw || 0, y: d.y || 0, ty: d.y || 0,
       tx: d.x || 0, tz: d.z || 0, tyaw: d.yaw || 0,
       grup: null, gelembung: null, gelembungSampai: 0,
     });
+    const pb = pemainOnline.get(d.u), nk = uraiNaik(d.naik);
+    if (nk) { pb.naik = nk; pb.nlx = nk.lx; pb.nlz = nk.lz; }
   }
   export function hapusPemain(u) {
     const p = pemainOnline.get(u);
@@ -124,6 +133,25 @@ import { sesi } from "./ui.js";
          terakhir (cepat-lambat-cepat tiap 120 ms = tersendat). Kini sasaran
          diprediksi maju dengan kecepatan paket terakhir (maks 0,3 dtk) lalu
          dikejar lembut -> laju konstan. */
+      if (p.naik) { // menumpang: tempel di dalam kendaraan (lorong dihaluskan)
+        p.nlx += (p.naik.lx - p.nlx) * k; p.nlz += (p.naik.lz - p.nlz) * k;
+        let dy = p.tyaw - p.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+        p.yaw += dy * k;
+        const w = tempatPenumpang(p.naik.jenis, p.naik.n, p.nlx, p.nlz);
+        if (w) {
+          const lx0 = p.lxLalu === undefined ? p.nlx : p.lxLalu, lz0 = p.lzLalu === undefined ? p.nlz : p.lzLalu;
+          const langkah = Math.hypot(p.nlx - lx0, p.nlz - lz0); p.lxLalu = p.nlx; p.lzLalu = p.nlz;
+          animasiJalan(p.grup, langkah, dt); animasiHidup(p.grup, t, langkah < 0.0005);
+          p.x = w.x; p.z = w.z;
+          p.grup.position.set(w.x, w.y, w.z);
+          p.grup.rotation.y = w.yaw + p.yaw + Math.PI;
+          p.grup.scale.setScalar(SKALA_KARAKTER * w.skala);
+          if (p.gelembung && performance.now() > p.gelembungSampai) { p.grup.remove(p.gelembung); buangGrup(p.gelembung); p.gelembung = null; }
+          continue;
+        }
+      }
+      if (p.grup.scale.x !== SKALA_KARAKTER) p.grup.scale.setScalar(SKALA_KARAKTER);
+      p.lxLalu = undefined;
       const umur = p.tTerima ? Math.min(0.3, (performance.now() - p.tTerima) / 1000) : 0;
       const sx = p.tx + (p.vx || 0) * umur, sz = p.tz + (p.vz || 0) * umur;
       const dx = sx - p.x, dz = sz - p.z;
@@ -136,7 +164,8 @@ import { sesi } from "./ui.js";
       // Ayunan kaki+lengan mengikuti jarak perpindahan interpolasi frame ini.
       const bob = animasiJalan(p.grup, Math.hypot(p.x - px0, p.z - pz0), dt);
       animasiHidup(p.grup, t, Math.hypot(p.x - px0, p.z - pz0) < 0.0005);
-      p.grup.position.set(p.x, 0.32 + bob * 0.07, p.z);
+      p.y = (p.y || 0) + ((p.ty || 0) - (p.y || 0)) * k;
+      p.grup.position.set(p.x, (p.y || 0) + 0.32 + bob * 0.07, p.z);
       p.grup.rotation.y = p.yaw + Math.PI; // model menghadap kebalikan yaw kamera FPS
       if (p.gelembung && performance.now() > p.gelembungSampai) {
         p.grup.remove(p.gelembung); buangGrup(p.gelembung); p.gelembung = null;
@@ -167,13 +196,21 @@ import { sesi } from "./ui.js";
     /* Di 3rd Person yang disiarkan adalah arah hadap KARAKTER (bukan yaw
        kamera yang bebas berputar): klien lain merender rotation.y = yaw + π,
        jadi kirim hadap + π supaya model terlihat menghadap arah jalannya. */
+    /* Menumpang bus/KRL (27 Nov 2026): kirim nomor kendaraan + posisi lokal
+       di lorong ("bus:3:0.20:-1.50"); yaw = arah pandang RELATIF kendaraan.
+       Klien lain menaruh karakter di dalam kendaraan yang sama (posisi
+       kendaraan sama di semua layar berkat jadwal & jam bersama). y = tinggi
+       pijak (peron, tangga) supaya tidak tampil melayang/tenggelam. */
+    const naik = diInterior ? "" : kodeNaik();
     const syaw = diInterior ? interiorKonteks.yawPintu
-      : (modeKamera === "ketiga" ? tp.hadap + Math.PI : fp.yaw);
-    if (!paksa && posTerakhir.x !== null &&
-        Math.abs(sx - posTerakhir.x) < 0.05 && Math.abs(sz - posTerakhir.z) < 0.05 &&
+      : (naik ? fp.yaw : (modeKamera === "ketiga" ? tp.hadap + Math.PI : fp.yaw));
+    const sy = diInterior || naik ? 0 : Math.round((fp.y || 0) * 100) / 100;
+    if (!paksa && posTerakhir.x !== null && naik === posTerakhir.naik && Math.abs(sy - posTerakhir.y) < 0.05 &&
+        (naik || (Math.abs(sx - posTerakhir.x) < 0.05 && Math.abs(sz - posTerakhir.z) < 0.05)) &&
         Math.abs(syaw - posTerakhir.yaw) < 0.01) return;
-    posTerakhir = { x: sx, z: sz, yaw: syaw }; posKirimTerakhir = kini;
-    try { ws.send(JSON.stringify({ jenis: "posisi", x: sx, z: sz, yaw: syaw })); } catch (e) {}
+    if (naik && !paksa && kini - posKirimTerakhir < 400 && naik === posTerakhir.naik && Math.abs(syaw - posTerakhir.yaw) < 0.01) return; // menumpang diam: kendaraan bergerak sendiri
+    posTerakhir = { x: sx, z: sz, yaw: syaw, y: sy, naik }; posKirimTerakhir = kini;
+    try { ws.send(JSON.stringify({ jenis: "posisi", x: sx, z: sz, yaw: syaw, y: sy, naik })); } catch (e) {}
   }
   export function jadwalSambungUlang() { // backoff bertingkat, mentok 10 detik
     if (wsTimer) clearTimeout(wsTimer);
@@ -266,6 +303,11 @@ import { sesi } from "./ui.js";
         p.vx = dtp ? (m.x - p.tx) / dtp : 0; p.vz = dtp ? (m.z - p.tz) / dtp : 0;
         if (Math.hypot(p.vx, p.vz) > 80) { p.vx = 0; p.vz = 0; } // teleport (masuk rumah dll.) — jangan diprediksi
         p.tx = m.x; p.tz = m.z; p.tyaw = m.yaw; p.tTerima = kini;
+        p.ty = Number(m.y) || 0;
+        const naikBaru = uraiNaik(m.naik);
+        if (naikBaru && (!p.naik || p.naik.jenis !== naikBaru.jenis || p.naik.n !== naikBaru.n)) { p.nlx = naikBaru.lx; p.nlz = naikBaru.lz; p.yaw = m.yaw; } // baru naik: langsung di tempat
+        if (!naikBaru && p.naik) { p.x = m.x; p.z = m.z; p.vx = 0; p.vz = 0; } // baru turun: mulai dari titik turun
+        p.naik = naikBaru;
       }
     } else if (m.jenis === "chat") {
       tambahBarisChat(m, true);
