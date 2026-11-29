@@ -1120,8 +1120,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   display: inline-flex; align-items: center; gap: 7px;
 }
 #tombol-belanja[hidden] { display: none; }
-#seg-dompet { flex-wrap: wrap; }
-#seg-dompet button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; }
+#seg-dompet { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+#seg-dompet button { min-width: 0; padding: 0 2px; font-size: 12.5px; min-height: 38px; }
 .toko-kat { font-size: 11.5px; font-weight: 800; color: #8a6d3b; text-transform: uppercase; letter-spacing: .4px; margin: 8px 0 2px; }
 .toko-baris { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-bottom: 1px solid #efe6cf; font-size: 13px; }
 .toko-baris > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -1154,3 +1154,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 }
 #tombol-tata[hidden] { display: none; }
 .pilih-perabot { border: 1.5px solid #d8e4cf; border-radius: 9px; padding: 6px 8px; font-size: 13px; background: #fff; color: #21332a; max-width: 52%; }
+
+/* ---------- Peringkat warga (29 Nov 2026) ---------- */
+.seg-top { gap: 5px; margin: 2px 0 6px; }
+.seg-top button { flex: 1; font-size: 12px; padding: 7px 4px; min-height: 0; }
+.seg-top button.aktif { background: #2e9e5b; color: #fff; }
+.baris-top { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; font-size: 13.5px; }
+.baris-top:nth-child(odd) { background: #faf5e8; }
+.baris-top .no-top { width: 24px; height: 24px; border-radius: 50%; background: #e8efe4; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex: none; }
+.baris-top.p1 .no-top { background: #f2c230; color: #5a4300; }
+.baris-top.p2 .no-top { background: #c9ced3; color: #353b40; }
+.baris-top.p3 .no-top { background: #d99a5c; color: #4a2b10; }
+.baris-top .u-top { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.baris-top .nilai { font-weight: 700; color: #22713f; white-space: nowrap; }
+.baris-top.saya { outline: 2px solid #2e9e5b; }

@@ -244,6 +244,9 @@ func main() {
 			case "/api/perabot":
 				dompetH.PerabotRumah(w, r)
 				return
+			case "/api/peringkat":
+				dompetH.Peringkat(w, r)
+				return
 			case "/api/waktu": // jam server untuk sinkron kendaraan & lampu lalu lintas
 				w.Header().Set("Content-Type", "application/json")
 				w.Header().Set("Cache-Control", "no-store")

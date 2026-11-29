@@ -37,6 +37,7 @@ import "./kerja.js";
 import "./belanja.js";
 import "./kasWarga.js";
 import "./perabot.js";
+import "./peringkat.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */

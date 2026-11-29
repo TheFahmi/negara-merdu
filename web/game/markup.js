@@ -54,6 +54,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
         <button type="button" data-tab="misi">Misi</button>
         <button type="button" data-tab="kerja">Kerja</button>
         <button type="button" data-tab="rumah">Rumah</button>
+        <button type="button" data-tab="top">Top</button>
       </div>
       <div id="isi-dompet"></div>
     </div>
