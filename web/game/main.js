@@ -36,6 +36,7 @@ import "./rumahSaya.js";
 import "./kerja.js";
 import "./belanja.js";
 import "./kasWarga.js";
+import "./perabot.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */

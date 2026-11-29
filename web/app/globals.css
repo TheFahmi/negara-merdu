@@ -1145,3 +1145,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .pilih-iuran[hidden] { display: none; }
 .pilih-iuran button { border: 0; background: #b07d1a; color: #fff; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .pilih-iuran button:disabled { opacity: .5; }
+
+/* ---------- Perabot rumah (29 Nov 2026) ---------- */
+#tombol-tata {
+  position: fixed; left: 50%; bottom: 210px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  border: 0; border-radius: 999px; background: #7a4a21; color: #fff; font-weight: 800; font-size: 14px;
+  padding: 10px 16px; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: pointer;
+}
+#tombol-tata[hidden] { display: none; }
+.pilih-perabot { border: 1.5px solid #d8e4cf; border-radius: 9px; padding: 6px 8px; font-size: 13px; background: #fff; color: #21332a; max-width: 52%; }

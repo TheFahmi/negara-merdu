@@ -162,6 +162,12 @@ func BuatSkema(ctx context.Context, s *Store) error {
 			waktu TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS'))
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_kas_warga_waktu ON kas_warga(waktu)`,
+		`CREATE TABLE IF NOT EXISTS perabot_rumah(
+			warga_id BIGINT NOT NULL,
+			slot SMALLINT NOT NULL,
+			barang TEXT NOT NULL,
+			PRIMARY KEY (warga_id, slot)
+		)`,
 		`CREATE TABLE IF NOT EXISTS tas_warga(
 			warga_id BIGINT NOT NULL,
 			barang TEXT NOT NULL,

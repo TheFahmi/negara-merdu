@@ -872,7 +872,10 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
 
     grupInterior = g;
     scene.add(g);
+    if (KAIT_INTERIOR.tambah) KAIT_INTERIOR.tambah(g, w, halang); // perabot beli warga (perabot.js)
   }
+  /* Kait modul lain untuk menambah isi interior rumah (tanpa impor melingkar). */
+  export const KAIT_INTERIOR = { tambah: null };
   export function masukInterior(w, rumahGrup) {
     lapor("masuk", { tempat: "rumah", pemilik: w && w.username });
     if (diInterior || !w) return;

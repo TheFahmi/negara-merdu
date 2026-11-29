@@ -8,6 +8,7 @@ import { daftarTab, segarkanBilaTerbuka, toast } from "./dompet.js";
 import { catUlangRumahWarga, rumahKlik } from "./rumah.js";
 import { fp, modeKamera, fokusKe } from "./kamera.js";
 import { sedangNaik } from "./transportasi.js";
+import { htmlPerabot, ikatPerabot } from "./perabot.js";
 
 const DINDING = ["#f4efe4", "#f2d9a8", "#e8b4a0", "#cfe3c6", "#bcd5e8", "#d9c8e8", "#f6e27a", "#e9a86b", "#9fb8a3", "#8fa3b8", "#c9c2b5", "#7d6b5d"];
 const ATAP = ["#b5533c", "#8c3b2a", "#5d666e", "#2f3a40", "#3f6b4f", "#2b4a6f", "#7a4a21", "#a0a0a0", "#c08a3e", "#6b2e4f"];
@@ -59,7 +60,9 @@ daftarTab("rumah", (el) => {
     '<div class="dompet-judul">Cat dinding</div>' + swatch(DINDING, "dinding") +
     '<div class="dompet-judul">Warna atap</div>' + swatch(ATAP, "atap") +
     '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="dompet-tombol" id="simpan-rumah">Simpan cat</button>' +
-    '<button type="button" class="dompet-tombol sekunder" id="ke-rumah"' + (r ? "" : " disabled") + ">Pergi ke rumahku</button></div>";
+    '<button type="button" class="dompet-tombol sekunder" id="ke-rumah"' + (r ? "" : " disabled") + ">Pergi ke rumahku</button></div>" +
+    htmlPerabot();
+  ikatPerabot(el);
   el.querySelectorAll(".sw-rumah button").forEach((b) => b.addEventListener("click", () => {
     pilihan[b.dataset.k] = b.dataset.w || null;
     const rr = rumahku(); if (rr) catUlangRumahWarga(sesi.saya.username, { warna_dinding: pilihan.dinding, warna_atap: pilihan.atap }); // pratinjau langsung di kota
