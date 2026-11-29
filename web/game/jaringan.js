@@ -9,6 +9,7 @@ import { sesi } from "./ui.js";
 import { kodeNaik, tempatPenumpang } from "./transportasi.js";
 import { lapor } from "./dompet.js";
 import { DUDUK, kodePribadi, pasangKendaraanPemain } from "./kendaraanPribadi.js";
+import { terimaEmote } from "./emote.js";
 
   /* ================= MULTIPLAYER + CHAT BALAI DESA =================
      WebSocket ke /ws (token sesi di query). Warga login tampil sebagai
@@ -317,6 +318,8 @@ import { DUDUK, kodePribadi, pasangKendaraanPemain } from "./kendaraanPribadi.js
         if (!naikBaru && p.naik) { p.x = m.x; p.z = m.z; p.vx = 0; p.vz = 0; } // baru turun: mulai dari titik turun
         p.naik = naikBaru;
       }
+    } else if (m.jenis === "emote") {
+      terimaEmote(m);
     } else if (m.jenis === "chat") {
       if (m.ruang && m.ruang !== ruangSaya()) return; // chat kendaraan lain (server sudah menyaring; jaga-jaga)
       tambahBarisChat(m, true);

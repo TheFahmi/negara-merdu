@@ -1174,3 +1174,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #kendarai[hidden] { display: none; }
 #kendarai button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 7px 14px 7px 9px; min-height: 44px;
   background: rgba(255,251,240,.96); color: #21332a; font-weight: 800; font-size: 13.5px; box-shadow: 0 4px 14px rgba(33,51,42,.25); cursor: pointer; }
+
+/* ---------- Emote (29 Nov 2026) ---------- */
+#emote { position: fixed; left: 14px; bottom: calc(262px + env(safe-area-inset-bottom)); z-index: 6; pointer-events: auto; display: flex; align-items: flex-end; gap: 8px; }
+#emote[hidden] { display: none; }
+#emote .emote-buka { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,251,240,.96); box-shadow: 0 4px 14px rgba(33,51,42,.25); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#emote .emote-daftar { display: flex; flex-direction: column; gap: 5px; background: rgba(255,251,240,.97); padding: 7px; border-radius: 14px; box-shadow: 0 6px 18px rgba(33,51,42,.28); }
+#emote .emote-daftar[hidden] { display: none; }
+#emote .emote-daftar button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 5px 9px 5px 5px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #21332a; cursor: pointer; }
+#emote .emote-daftar button:hover { background: #eef6e6; }

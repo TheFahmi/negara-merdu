@@ -39,6 +39,7 @@ import "./kasWarga.js";
 import "./perabot.js";
 import "./peringkat.js";
 import "./kendaraanPribadi.js";
+import { perbaruiEmote } from "./emote.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */
@@ -97,6 +98,7 @@ import "./foto.js";
     }
     kirimPosisi(false);
     perbaruiPemainLain(dt, t);
+    perbaruiEmote(); // gestur ditimpakan sesudah animasi jalan (karakter sendiri & pemain lain)
     perbaruiAksiInterior();
     gambarMinimap();
     tambahWaktuSiklus(dt); // waktuSiklus milik bersama.js

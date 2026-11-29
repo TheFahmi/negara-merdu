@@ -122,10 +122,11 @@ func (k *Klien) tutup() {
 type Hub struct {
 	DB *db.Store
 
-	mu       sync.Mutex
-	klien    map[*Klien]struct{}
-	pemain   map[string]*pemain
-	chatLast map[string]time.Time
+	mu        sync.Mutex
+	klien     map[*Klien]struct{}
+	pemain    map[string]*pemain
+	chatLast  map[string]time.Time
+	emoteLast map[string]time.Time // jeda emote per username
 }
 
 // Baru membuat hub kosong.
@@ -462,6 +463,28 @@ func (h *Hub) pesan(k *Klien, data []byte) {
 		h.siar(map[string]any{
 			"jenis": "posisi", "u": *k.username, "x": x, "z": z, "yaw": yaw, "y": y, "naik": naik,
 		}, k)
+	case "emote":
+		// Emote/gestur (29 Nov 2026): diteruskan ke pemain lain apa adanya
+		// (nama dari daftar tetap), maks 1 per 1,5 detik per pemain.
+		if k.username == nil {
+			return
+		}
+		nama, _ := msg["nama"].(string)
+		if !emoteSah[nama] {
+			return
+		}
+		kini := time.Now()
+		h.mu.Lock()
+		if kini.Sub(h.emoteLast[*k.username]) < chatJeda {
+			h.mu.Unlock()
+			return
+		}
+		if h.emoteLast == nil {
+			h.emoteLast = map[string]time.Time{}
+		}
+		h.emoteLast[*k.username] = kini
+		h.mu.Unlock()
+		h.siar(map[string]any{"jenis": "emote", "u": *k.username, "nama": nama}, k)
 	case "chat":
 		if k.username == nil {
 			_ = k.kirimObj(map[string]any{
@@ -553,3 +576,6 @@ func ruangKendaraan(naik string) string {
 	}
 	return b[0] + ":" + b[1]
 }
+
+// emoteSah: gestur yang boleh disiarkan (sama dengan web/game/emote.js).
+var emoteSah = map[string]bool{"lambai": true, "tepuk": true, "joget": true, "hormat": true, "lompat": true}
