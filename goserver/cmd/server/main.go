@@ -253,6 +253,15 @@ func main() {
 			case "/api/lowongan":
 				dompetH.DaftarLowongan(w, r)
 				return
+			case "/api/galeri":
+				dompetH.DaftarGaleri(w, r)
+				return
+			case "/api/galeri/gambar":
+				dompetH.GambarGaleri(w, r)
+				return
+			case "/api/admin/galeri":
+				dompetH.GaleriMenunggu(w, r)
+				return
 			case "/api/waktu": // jam server untuk sinkron kendaraan & lampu lalu lintas
 				w.Header().Set("Content-Type", "application/json")
 				w.Header().Set("Cache-Control", "no-store")
@@ -301,6 +310,10 @@ func main() {
 				dompetH.BuatLowongan(w, r)
 			case "/api/admin/lowongan/tutup":
 				dompetH.TutupLowongan(w, r)
+			case "/api/galeri":
+				dompetH.KirimGaleri(w, r)
+			case "/api/admin/galeri/status":
+				dompetH.StatusGaleri(w, r)
 			case "/api/logout":
 				wargaH.Logout(w, r)
 			case "/api/pemilu/calon":

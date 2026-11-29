@@ -107,6 +107,10 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
         <div id="daftar-acara"></div>
       </div>
       <div class="pm-kualitas">
+        <span class="pm-kualitas-judul"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Galeri kota</span>
+        <div id="galeri-menu"></div>
+      </div>
+      <div class="pm-kualitas">
         <span class="pm-kualitas-judul"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg> Suara</span>
         <div class="seg" id="seg-suara">
           <button type="button" data-suara="nyala">Nyala</button>

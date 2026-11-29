@@ -41,6 +41,7 @@ import "./peringkat.js";
 import "./kendaraanPribadi.js";
 import { perbaruiEmote } from "./emote.js";
 import "./teman.js";
+import "./galeri.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */
