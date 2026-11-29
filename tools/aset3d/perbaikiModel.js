@@ -8,6 +8,9 @@
    3. krl.glb: pintu ujung gerbong (GangDoor/IntDoor) dibuang; gangway pejal
       diganti lorong berongga yang rapat ke kedua gerbong; lengan pantograf
       gunting (kepala melayang) dibuang (diganti pantograf prosedural di game).
+   4. bus.glb: kaca depan dinaikkan sampai panel atas (dulu ada celah di
+      kiri-kanan kotak trayek) dan pojok depan ditutup tiang-A (dulu celah
+      tegak antara ujung dinding samping & kaca).
    Pakai: node perbaikiModel.js <folder-aset3d> */
 const { NodeIO, VertexLayout } = require("@gltf-transform/core");
 const path = require("path");
@@ -123,6 +126,37 @@ async function perbaiki(file) {
         scene.addChild(doc.createNode(nm).setMesh(doc.createMesh(nm).addPrimitive(pr)));
       }
       log.push("lampu plafon bus ditambah");
+    }
+  }
+
+  // bus: kaca depan rapat ke panel atas + tiang-A di kedua pojok depan. Idempoten.
+  if (nama === "bus.glb" && !root.listNodes().some((n) => n.getName() === "A_Pillar_L")) {
+    const atas = root.listNodes().find((n) => n.getName() === "Front_Top");
+    const yAtas = atas ? kotakDunia(atas).mn[1] : null;
+    for (const n of root.listNodes()) {
+      if (!/^Windshield_[LR]$/.test(n.getName()) || !yAtas) continue;
+      const pos = n.getMesh().listPrimitives()[0].getAttribute("POSITION"), hi = pos.getMax([]), v = [];
+      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, v); if (Math.abs(v[1] - hi[1]) < 1e-4) { v[1] = yAtas; pos.setElement(i, v); } }
+      log.push("kaca depan " + n.getName() + " dinaikkan ke " + yAtas.toFixed(3));
+    }
+    const sampingL = root.listNodes().find((n) => n.getName() === "SideL_RailTop"), kaca = root.listNodes().find((n) => n.getName() === "Windshield_L");
+    if (sampingL && kaca && yAtas) {
+      const kS = kotakDunia(sampingL), kK = kotakDunia(kaca), buf = root.listBuffers()[0];
+      const mat = root.listMaterials().find((m) => m.getName() === "FlatCharcoal");
+      const x0 = kS.mn[0], x1 = kS.mx[0], z0 = kS.mx[2], z1 = kK.mx[2], y0 = kK.mn[1], y1 = yAtas + 0.005;
+      for (const [nm, sx] of [["A_Pillar_L", 1], ["A_Pillar_R", -1]]) {
+        const xa = sx > 0 ? x0 : -x1, xb = sx > 0 ? x1 : -x0;
+        const v = [[xa, y0, z0], [xb, y0, z0], [xb, y0, z1], [xa, y0, z1], [xa, y1, z0], [xb, y1, z0], [xb, y1, z1], [xa, y1, z1]];
+        const P = [], N = [], I = [];
+        const muka = [[[0, -1, 0], [0, 1, 2, 3]], [[0, 1, 0], [4, 7, 6, 5]], [[1, 0, 0], [1, 5, 6, 2]], [[-1, 0, 0], [0, 3, 7, 4]], [[0, 0, 1], [3, 2, 6, 7]], [[0, 0, -1], [0, 4, 5, 1]]];
+        for (const [nrm, q] of muka) { const b = P.length / 3; for (const i of q) { P.push(...v[i]); N.push(...nrm); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+        const pr = doc.createPrimitive().setMaterial(mat)
+          .setAttribute("POSITION", doc.createAccessor().setType("VEC3").setArray(new Float32Array(P)).setBuffer(buf))
+          .setAttribute("NORMAL", doc.createAccessor().setType("VEC3").setArray(new Float32Array(N)).setBuffer(buf))
+          .setIndices(doc.createAccessor().setType("SCALAR").setArray(new Uint16Array(I)).setBuffer(buf));
+        root.listScenes()[0].addChild(doc.createNode(nm).setMesh(doc.createMesh(nm).addPrimitive(pr)));
+      }
+      log.push("tiang-A pojok depan bus ditambah");
     }
   }
 
