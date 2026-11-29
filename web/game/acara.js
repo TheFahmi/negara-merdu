@@ -11,6 +11,8 @@ import { fp, fokusKe, modeKamera } from "./kamera.js";
 import { lapor, toast } from "./dompet.js";
 import { sedangNaik } from "./transportasi.js";
 import { namaCuaca } from "./cuaca.js";
+import { batalIngatkan, ingatkanNotifikasi, sudahDiingatkan, unduhKalender } from "./pengingat.js";
+import { ikon } from "./ikon.js";
 
 const EPOH = Date.UTC(2026, 10, 1); // sama dengan jamBersama.js
 const blokTengah = (k, b) => { const s = sudutBlok(k, b); return { x: s.x + JALAN / 2, z: s.z + JALAN + 35 }; };
@@ -143,9 +145,25 @@ function gambarDaftar() {
   el.innerHTML = st.map((s) => {
     const T = TEMPAT_ACARA[s.a.tempat];
     const ket = s.live ? "sampai " + jamTeks(s.a.selesai) + " WIB · " + T.nama : "mulai dalam " + fmtSisa(s.sisa) + " · " + jamTeks(s.a.mulai) + " WIB · " + T.nama;
-    return '<div class="acara' + (s.live ? " berlangsung" : "") + '"><div><b>' + s.a.nama + "</b><small>" + ket + '</small></div><button type="button" data-pergi="' + s.a.id + '">Pergi</button></div>';
+    const kunci = s.a.id + "-" + s.mulai, ingat = sudahDiingatkan(kunci);
+    const tombolIngat = s.live ? "" : '<button type="button" class="ingat' + (ingat ? " aktif" : "") + '" data-ingat="' + s.a.id + '" data-mulai="' + s.mulai + '" aria-label="Ingatkan">' + ikon("lonceng", 16) + "</button>";
+    return '<div class="acara' + (s.live ? " berlangsung" : "") + '"><div><b>' + s.a.nama + "</b><small>" + ket + "</small>" +
+      '<div class="ingat-pilih" hidden data-untuk="' + kunci + '"><button type="button" data-cara="notif">' + (ingat ? "Batalkan pengingat" : "Ingatkan 10 menit sebelum") + '</button><button type="button" data-cara="ics">Tambah ke kalender HP</button></div></div>' +
+      tombolIngat + '<button type="button" data-pergi="' + s.a.id + '">Pergi</button></div>';
   }).join("");
   el.querySelectorAll("[data-pergi]").forEach((b) => b.addEventListener("click", () => pergi(b.dataset.pergi)));
+  el.querySelectorAll("[data-ingat]").forEach((b) => b.addEventListener("click", () => {
+    const pilih = b.parentElement.querySelector(".ingat-pilih"); pilih.hidden = !pilih.hidden;
+  }));
+  el.querySelectorAll(".ingat-pilih button").forEach((b) => b.addEventListener("click", () => {
+    const kotak = b.parentElement, baris = kotak.closest(".acara"), tb = baris.querySelector("[data-ingat]");
+    const s = statusAcara().find((x) => x.a.id === tb.dataset.ingat && String(x.mulai) === tb.dataset.mulai); if (!s) return;
+    const kunci = kotak.dataset.untuk, T = TEMPAT_ACARA[s.a.tempat], UTC = (ms) => ms - 7 * 3600e3; // s.mulai = jam dinding WIB dalam ms "UTC"
+    if (b.dataset.cara === "ics") unduhKalender(kunci, s.a.nama, T.nama, UTC(s.mulai), UTC(s.selesai));
+    else if (sudahDiingatkan(kunci)) batalIngatkan(kunci);
+    else ingatkanNotifikasi(kunci, s.a.nama, T.nama, UTC(s.mulai));
+    kotak.hidden = true; gambarDaftar();
+  }));
 }
 $("#tombol-menu").addEventListener("click", () => setTimeout(gambarDaftar, 0));
 setInterval(gambarDaftar, 20000);
