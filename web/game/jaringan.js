@@ -310,6 +310,7 @@ import { kodeNaik, tempatPenumpang } from "./transportasi.js";
         p.naik = naikBaru;
       }
     } else if (m.jenis === "chat") {
+      if (m.ruang && m.ruang !== ruangSaya()) return; // chat kendaraan lain (server sudah menyaring; jaga-jaga)
       tambahBarisChat(m, true);
       tampilGelembung(m.u, m.isi);
     } else if (m.jenis === "galat") {
@@ -324,10 +325,11 @@ import { kodeNaik, tempatPenumpang } from "./transportasi.js";
     const div = document.createElement("div");
     // Pesan sistem (sambutan Pak Presiden) tampil beda: tanpa awalan "@",
     // dengan gaya kartu pengumuman desa (kelas .sistem).
-    div.className = "pesan" + (m.sistem ? " sistem" : "");
+    div.className = "pesan" + (m.sistem ? " sistem" : "") + (m.ruang ? " kendaraan" : "");
     const u = document.createElement("span"); u.className = "u";
     u.textContent = m.sistem ? m.u : "@" + m.u;
     const jam = document.createElement("span"); jam.className = "jam"; jam.textContent = m.jam || "";
+    if (m.ruang) { const r = document.createElement("span"); r.className = "ruang"; r.textContent = m.ruang.startsWith("bus") ? "BUS" : "KRL"; div.append(r); }
     div.append(u, document.createTextNode(" " + m.isi), jam); // textContent: aman dari XSS
     log.appendChild(div);
     while (log.children.length > 120) log.removeChild(log.firstChild);
@@ -381,7 +383,8 @@ import { kodeNaik, tempatPenumpang } from "./transportasi.js";
     if (!isi) return;
     if (!sesi.saya) { tampilCatatanChat("Masuk dulu pakai Kartu Warga Negara untuk ikut chat."); return; }
     if (ws && ws.readyState === 1) {
-      try { ws.send(JSON.stringify({ jenis: "chat", isi })); inp.value = ""; return; }
+      const keKendaraan = modeRuang === "kendaraan" && ruangSaya();
+      try { ws.send(JSON.stringify(keKendaraan ? { jenis: "chat", isi, ruang: true } : { jenis: "chat", isi })); inp.value = ""; return; }
       catch (err) { /* send gagal di soket yang mengaku OPEN: antrekan di bawah */ }
     }
     /* Terputus: pesan TIDAK dibuang — masuk antrean dan dikirim otomatis
@@ -396,3 +399,32 @@ import { kodeNaik, tempatPenumpang } from "./transportasi.js";
     tampilCatatanChat("Koneksi terputus — pesanmu disimpan dan akan terkirim otomatis saat tersambung lagi.");
   });
 
+  /* ---------- NAIK BARENG (29 Nov 2026) ----------
+     Pemain yang menumpang kendaraan yang sama terlihat sebagai daftar
+     teman seperjalanan, dan bisa chat khusus kendaraan (server meneruskan
+     hanya ke penumpang kendaraan yang sama, tidak masuk riwayat Istana). */
+  let modeRuang = "istana";
+  export function ruangSaya() { const k = kodeNaik(); return k ? k.split(":").slice(0, 2).join(":") : ""; }
+  export function temanSeKendaraan() {
+    const r = ruangSaya(); if (!r) return [];
+    const [j, n] = r.split(":");
+    const hasil = [];
+    for (const [u, p] of pemainOnline) if (p.naik && p.naik.jenis === j && p.naik.n === +n) hasil.push(u);
+    return hasil;
+  }
+  function aturModeRuang(m) {
+    modeRuang = m;
+    $("#ruang-istana").classList.toggle("aktif", m === "istana");
+    $("#ruang-kendaraan").classList.toggle("aktif", m === "kendaraan");
+    $("#isi-chat").placeholder = m === "kendaraan" ? "Pesan untuk penumpang kendaraan ini…" : "Tulis pesan…";
+  }
+  $("#ruang-istana").addEventListener("click", () => aturModeRuang("istana"));
+  $("#ruang-kendaraan").addEventListener("click", () => aturModeRuang("kendaraan"));
+  setInterval(() => { // baris ruang chat hanya tampil saat menumpang
+    const baris = $("#ruang-chat-baris"); if (!baris) return;
+    const r = ruangSaya();
+    if (!r) { if (!baris.hidden) { baris.hidden = true; aturModeRuang("istana"); } return; }
+    baris.hidden = false;
+    const t = temanSeKendaraan();
+    $("#ruang-teman").textContent = t.length ? "bersama " + t.map((u) => "@" + u).join(", ") : "belum ada warga lain";
+  }, 1000);

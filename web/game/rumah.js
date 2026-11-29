@@ -7,7 +7,7 @@ import { asetRumah, buatRumahGLB } from "./aset3d.js";
 import { FASILITAS_NAMA } from "./fasilitas.js";
 import { buatKarakter, buatLabel } from "./karakter.js";
 import { PETUNJUK, aturMode, fp, modeKamera, posisiDepanRumah } from "./kamera.js";
-import { buangGrup, kirimPosisi } from "./jaringan.js";
+import { buangGrup, kirimPosisi, temanSeKendaraan } from "./jaringan.js";
 import { perbaruiMinimapTampil } from "./peta.js";
 import { UKURAN_ISTANA_DALAM, bangunInteriorIstana } from "./istanaDalam.js";
 import { PINTU_MALL, TAPAK_BARU } from "./fasilitasBaru.js";
@@ -1006,6 +1006,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
     if (!diInterior && (modeKamera === "orang" || modeKamera === "ketiga")) { // naik/turun bus & KRL
       const at = aksiTransportasi(fp);
       aksiTransAktif = at && at.aksi ? at.aksi : null;
+      if (at && at.naik) { const tm = temanSeKendaraan(); if (tm.length) at.teks += " · bersama " + tm.slice(0, 3).map((u) => "@" + u).join(", ") + (tm.length > 3 ? " +" + (tm.length - 3) : ""); }
       if (at) { chip.hidden = false; teks.textContent = at.teks; tombol.textContent = at.tombol || "…"; tombol.hidden = !at.tombol; rumahDekat = null; return; }
     } else aksiTransAktif = null;
     tombol.hidden = false;

@@ -1004,6 +1004,13 @@ function perbaruiPapanTiba(t, dt) {
     gambarPapan(st.papan, "KRL · " + st.nama.replace("Stasiun ", ""), ["Arah A " + arah(JALUR_A), "Arah B " + arah(JALUR_B)]);
   });
 }
+/* Detik sampai kendaraan ini berhenti lagi (pemberhentian mana pun). */
+function sisaBerikut(o) {
+  if (!o.T || !o.T.tiba) return Infinity;
+  let min = Infinity;
+  for (const b of o.T.tiba.keys()) min = Math.min(min, sisaTiba(o.T, o.geser, tTerakhir, b));
+  return min;
+}
 /* Teks chip aksi saat pemain di dekat halte / pintu stasiun. */
 function infoHalte(fp, t) {
   for (const r of RUTE) for (let i = 0; i < r.halte.length; i++) {
@@ -1339,11 +1346,11 @@ export function aksiTransportasi(fp) {
   if (NAIK.aktif) {
     const o = NAIK.obj;
     if (NAIK.jenis === "bus") {
-      if (o.tunggu > 0 && o.halteKini) return { teks: "Bus berhenti di halte", tombol: "Turun", aksi: turun };
-      return { teks: "Di dalam bus Trans Merdu", tombol: null };
+      if (o.tunggu > 0 && o.halteKini) return { naik: true, teks: "Bus berhenti di halte", tombol: "Turun", aksi: turun };
+      return { naik: true, teks: "Di dalam bus " + RUTE[o.r].nama + " · halte berikut " + fmtTiba(sisaBerikut(o)), tombol: null };
     }
-    if (o.berhenti > 0 && o.stasiunKini >= 0) return { teks: "KRL berhenti di " + STASIUN[o.stasiunKini].nama, tombol: "Turun", aksi: turun };
-    return { teks: "Di dalam KRL Merdu · keliling kota", tombol: null };
+    if (o.berhenti > 0 && o.stasiunKini >= 0) return { naik: true, teks: "KRL berhenti di " + STASIUN[o.stasiunKini].nama, tombol: "Turun", aksi: turun };
+    return { naik: true, teks: "Di dalam KRL Merdu · stasiun berikut " + fmtTiba(sisaBerikut(o)), tombol: null };
   }
   for (const b of bus) {
     if (!(b.tunggu > 0)) continue;

@@ -36,6 +36,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
     </div>
     <div id="panel-chat" hidden>
       <div class="pc-judul"><b><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Istana Negara</b><button id="tombol-tutup-chat" type="button" aria-label="Tutup chat">✕</button></div>
+      <div id="ruang-chat-baris" hidden><button type="button" id="ruang-istana" class="aktif">Istana</button><button type="button" id="ruang-kendaraan">Kendaraan</button><span id="ruang-teman"></span></div>
       <div id="chat-log" aria-live="polite"></div>
       <div id="chat-catatan">Chat untuk semua warga yang sedang online.</div>
       <form id="form-chat">

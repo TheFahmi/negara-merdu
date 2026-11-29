@@ -497,6 +497,43 @@ func (h *Hub) pesan(k *Klien, data []byte) {
 			return
 		}
 		h.chatLast[*k.username] = kini
+		// Chat DALAM KENDARAAN (29 Nov 2026): ruang = kendaraan yang sedang
+		// ditumpangi pengirim menurut posisi terakhirnya di server (bukan
+		// klaim klien). Hanya dikirim ke pemain di kendaraan yang sama dan
+		// tidak disimpan ke riwayat chat Istana.
+		if r, _ := msg["ruang"].(bool); r {
+			ruang := ""
+			if p, ada := h.pemain[*k.username]; ada {
+				ruang = ruangKendaraan(p.naik)
+			}
+			if ruang == "" {
+				h.mu.Unlock()
+				_ = k.kirimObj(map[string]any{"jenis": "galat", "pesan": "Chat kendaraan hanya saat menumpang bus atau KRL."})
+				return
+			}
+			tujuan := make([]*Klien, 0, 8)
+			for kl := range h.klien {
+				if kl.username == nil {
+					continue
+				}
+				if p, ada := h.pemain[*kl.username]; ada && ruangKendaraan(p.naik) == ruang {
+					tujuan = append(tujuan, kl)
+				}
+			}
+			h.mu.Unlock()
+			teks, err := json.Marshal(map[string]any{
+				"jenis": "chat", "u": *k.username, "isi": isi, "jam": kini.Format("15:04"), "ruang": ruang,
+			})
+			if err != nil {
+				return
+			}
+			for _, kl := range tujuan {
+				if err := kl.kirimBingkai(0x1, teks); err != nil {
+					kl.tutup()
+				}
+			}
+			return
+		}
 		h.mu.Unlock()
 		jam, err := chat.Simpan(context.Background(), h.DB.Pool, k.wargaID, *k.username, isi, false)
 		if err != nil {
@@ -506,4 +543,13 @@ func (h *Hub) pesan(k *Klien, data []byte) {
 			"jenis": "chat", "u": *k.username, "isi": isi, "jam": jam,
 		}, nil)
 	}
+}
+
+// ruangKendaraan: "bus:3:0.20:-1.50" -> "bus:3" ("" = tidak menumpang).
+func ruangKendaraan(naik string) string {
+	b := strings.SplitN(naik, ":", 3)
+	if len(b) < 2 || (b[0] != "bus" && b[0] != "krl") || b[1] == "" {
+		return ""
+	}
+	return b[0] + ":" + b[1]
 }
