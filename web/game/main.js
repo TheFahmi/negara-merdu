@@ -34,6 +34,7 @@ import { perbaruiCuaca } from "./cuaca.js";
 import "./acara.js";
 import "./rumahSaya.js";
 import "./kerja.js";
+import "./foto.js";
 
   /* ================= ANIMASI ================= */
   mulaiJamBersama();

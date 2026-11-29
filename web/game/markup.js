@@ -21,6 +21,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       </div>
       <div class="tombol-atas">
         <button id="tombol-chat" type="button" aria-label="Buka chat Istana Negara"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="lencana-chat" hidden>0</span></button>
+        <button id="tombol-foto" type="button" aria-label="Ambil foto"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
         <button id="tombol-dompet" type="button" aria-label="Buka Kartu Merdu, misi & pekerjaan"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg><span id="lencana-dompet" hidden>!</span></button>
         <button id="tombol-menu" type="button" aria-label="Buka menu"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
         <button id="tombol-akun" type="button" aria-haspopup="true"><span class="akun-teks">Masuk</span></button>
@@ -57,6 +58,16 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
     </div>
     <div id="toast-dompet" hidden></div>
     <div id="tugas-kerja" hidden></div>
+    <div id="foto-overlay" hidden>
+      <div id="foto-kartu">
+        <img id="foto-hasil" alt="Foto Negara Merdu">
+        <div id="foto-aksi">
+          <button type="button" id="foto-bagikan">Bagikan</button>
+          <a id="foto-simpan" download="negara-merdu.jpg">Simpan</a>
+          <button type="button" id="foto-tutup">Tutup</button>
+        </div>
+      </div>
+    </div>
     <div id="panel-menu" hidden>
       <div class="pm-judul"><b>Menu Negara</b><button id="tombol-tutup-menu" type="button" aria-label="Tutup menu">✕</button></div>
       <div class="pm-stat">

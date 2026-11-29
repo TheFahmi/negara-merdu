@@ -23,6 +23,7 @@ const DAFTAR = [
   { id: "tamu", judul: "Silaturahmi", desk: "Bertamu ke rumah 2 warga.", target: 2, hadiah: 15000, cek: (j, d) => (j === "masuk" && d.tempat === "rumah" ? 1 : 0) },
   { id: "acara", judul: "Warga Guyub", desk: "Datang ke acara kota yang sedang berlangsung (lihat Menu → Acara).", target: 1, hadiah: 25000, cek: (j) => (j === "acara" ? 1 : 0) },
   { id: "kerja", judul: "Kerja Keras", desk: "Dapatkan Rp 20.000 dari pekerjaan (Dompet → Kerja).", target: 20000, hadiah: 10000, satuan: "rp", cek: (j, d) => (j === "kerja" ? d.n : 0) },
+  { id: "foto", judul: "Fotografer Kota", desk: "Ambil 3 foto Negara Merdu dengan tombol kamera di atas.", target: 3, hadiah: 8000, cek: (j) => (j === "foto" ? 1 : 0) },
   { id: "sapa", judul: "Sapa Tetangga", desk: "Kirim pesan di chat (perlu masuk akun warga).", target: 1, hadiah: 8000, cek: (j) => (j === "chat" ? 1 : 0) },
 ];
 const BONUS = 20000;

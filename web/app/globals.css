@@ -953,8 +953,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   min-height: 40px; height: 40px; border-radius: 13px; border: 1px solid rgba(33,51,42,.08);
   background: rgba(255,255,255,.75); box-shadow: none; color: #21332a; display: inline-flex; align-items: center; justify-content: center;
 }
-#hud #tombol-chat, #hud #tombol-menu, #hud #tombol-dompet { width: 40px; padding: 0; position: relative; }
-#hud #tombol-dompet .ik { width: 19px; height: 19px; }
+#hud #tombol-chat, #hud #tombol-menu, #hud #tombol-dompet, #hud #tombol-foto { width: 40px; padding: 0; position: relative; }
+#hud #tombol-dompet .ik, #hud #tombol-foto .ik { width: 19px; height: 19px; }
 #hud #tombol-chat .ik, #hud #tombol-menu .ik { width: 19px; height: 19px; }
 #hud #tombol-akun { padding: 0 14px; background: linear-gradient(180deg, #35ad67, #278a4f); color: #fff; font-weight: 700; font-size: 14px; border: 0; }
 #hud #tombol-akun.masuk {
@@ -995,7 +995,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .merek-teks > b { font-size: 14px; }
   .lbl-stat { display: none; }
   #hud .tombol-atas { gap: 5px; }
-  #hud #tombol-chat, #hud #tombol-menu, #hud #tombol-dompet { width: 38px; height: 38px; min-height: 38px; }
+  #hud #tombol-chat, #hud #tombol-menu, #hud #tombol-dompet, #hud #tombol-foto { width: 38px; height: 38px; min-height: 38px; }
   #hud #tombol-akun { height: 38px; min-height: 38px; padding: 0 12px; font-size: 13px; }
   #hud #tombol-akun.masuk { padding: 0 4px; max-width: none; }
   #hud #tombol-akun.masuk .akun-teks { display: none; } /* HP: cukup avatar */
@@ -1100,3 +1100,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .tombol-dukung { margin-top: 5px; border: 1.5px solid #d63b2f; background: #fff; color: #d63b2f; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .tombol-dukung.aktif { background: #d63b2f; color: #fff; }
 .tombol-dukung:disabled { opacity: .6; }
+
+/* ---------- Foto & berbagi (29 Nov 2026) ---------- */
+#foto-overlay { position: fixed; inset: 0; z-index: 40; background: rgba(10,16,13,.72); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+#foto-overlay[hidden] { display: none; }
+#foto-kartu { background: #fffbf0; border-radius: 16px; padding: 10px; width: min(94vw, 760px); box-sizing: border-box; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+#foto-hasil { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; }
+#foto-aksi { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+#foto-aksi button, #foto-aksi a { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none; background: #e8efe4; color: #21332a; }
+#foto-aksi #foto-bagikan { background: #2e9e5b; color: #fff; }
+#kilat-foto { position: fixed; inset: 0; background: #fff; z-index: 39; pointer-events: none; animation: kilat .35s ease-out forwards; }
+@keyframes kilat { from { opacity: .85; } to { opacity: 0; } }
