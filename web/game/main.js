@@ -10,7 +10,7 @@ import { perbaruiApartemen } from "./fasilitasBaru.js";
 import { animasiHidup, animasiJalan } from "./karakter.js";
 import { bangunDistrik, diInterior, npcList, perbaruiAksiInterior, posisiJalurNpc, rintanganFasilitas } from "./rumah.js";
 import { animasiKades, bangunPusatKota } from "./istana.js";
-import { dr, fp, karSaya, modeKamera, putarOrbitBilaOtomatis, target, terapkanKamera, updateDrone, updateKetiga, updateOrang } from "./kamera.js";
+import { POSE, dr, fp, karSaya, modeKamera, putarOrbitBilaOtomatis, target, terapkanKamera, updateDrone, updateKetiga, updateOrang } from "./kamera.js";
 import { bukaLengkapi, perbaruiChipSaya, sesi, tampilLangkah } from "./ui.js";
 import { kirimPosisi, pemainDirender, perbaruiPemainLain, sambungWS } from "./jaringan.js";
 import { gambarMinimap } from "./peta.js";
@@ -38,6 +38,7 @@ import "./belanja.js";
 import "./kasWarga.js";
 import "./perabot.js";
 import "./peringkat.js";
+import "./kendaraanPribadi.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */
@@ -64,7 +65,7 @@ import "./foto.js";
     } else {
       updateDrone(dt);
     }
-    if (karSaya) karSaya.visible = modeKamera === "ketiga" && !diInterior;
+    if (karSaya) karSaya.visible = modeKamera === "ketiga" && !diInterior && !POSE.sembunyi; // di dalam mobil pribadi: tersembunyi
     for (const kar of npcList) {
       kar.visible = !pemainDirender.has(kar.userData.username); // orangnya lagi online? tampil sebagai pemain, bukan NPC
       if (!kar.visible) continue;

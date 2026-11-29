@@ -287,6 +287,9 @@ import { waktuLalu } from "./main.js";
      sama persis. Mengembalikan jarak tempuh nyata frame ini (untuk animasi). */
   /* Pengali laju jalan: bonus makanan (sementara) & kendaraan pribadi. */
   export const LAJU = { bonus: 1, bonusSampai: 0, kendaraan: 1 };
+  /* Pose karakter sendiri saat berkendara (kendaraanPribadi.js): naik = tinggi
+     duduk di atas sadel, duduk = kaki ditekuk, sembunyi = di dalam mobil. */
+  export const POSE = { naik: 0, duduk: false, sembunyi: false };
   function kaliLaju() { return LAJU.kendaraan * (performance.now() < LAJU.bonusSampai ? LAJU.bonus : 1); }
   export function langkahPemain(dt, yawBasis) {
     const g = vektorGerak();
@@ -357,8 +360,9 @@ import { waktuLalu } from "./main.js";
         tp.hadap = lerpSudut(tp.hadap, Math.atan2(fp.x - ox, fp.z - oz), 1 - Math.exp(-dt * 12));
       const bob = animasiJalan(karSaya, jarak, dt);
       animasiHidup(karSaya, waktuLalu, jarak <= 0.001);
-      karSaya.position.set(fp.x, (fp.y || 0) + 0.32 + bob * 0.07, fp.z);
+      karSaya.position.set(fp.x, (fp.y || 0) + 0.32 + (POSE.duduk ? POSE.naik : bob * 0.07), fp.z);
       karSaya.rotation.y = tp.hadap;
+      if (POSE.duduk && karSaya.userData.kakiK) { karSaya.userData.kakiK.rotation.x = -1.15; karSaya.userData.kakiR.rotation.x = -1.15; }
     }
     const id = kameraKetigaIdeal();
     if (tp.kamX === null) {

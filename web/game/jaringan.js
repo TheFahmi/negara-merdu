@@ -8,6 +8,7 @@ import { dr, fp, modeKamera, target, tp } from "./kamera.js";
 import { sesi } from "./ui.js";
 import { kodeNaik, tempatPenumpang } from "./transportasi.js";
 import { lapor } from "./dompet.js";
+import { DUDUK, kodePribadi, pasangKendaraanPemain } from "./kendaraanPribadi.js";
 
   /* ================= MULTIPLAYER + CHAT BALAI DESA =================
      WebSocket ke /ws (token sesi di query). Warga login tampil sebagai
@@ -84,6 +85,7 @@ import { lapor } from "./dompet.js";
       grup: null, gelembung: null, gelembungSampai: 0,
     });
     const pb = pemainOnline.get(d.u), nk = uraiNaik(d.naik);
+    pb.pribadi = typeof d.naik === "string" && d.naik.startsWith("pribadi:") ? d.naik.slice(8) : null;
     if (nk) { pb.naik = nk; pb.nlx = nk.lx; pb.nlz = nk.lz; }
   }
   export function hapusPemain(u) {
@@ -152,6 +154,8 @@ import { lapor } from "./dompet.js";
         }
       }
       if (p.grup.scale.x !== SKALA_KARAKTER) p.grup.scale.setScalar(SKALA_KARAKTER);
+      if (p.kendaraanModel && p.kendaraanModel.parent !== p.grup) { p.kendaraanModel = null; p.kendaraanJenis = undefined; } // grup dibuat ulang
+      pasangKendaraanPemain(p, p.pribadi);
       p.lxLalu = undefined;
       const umur = p.tTerima ? Math.min(0.3, (performance.now() - p.tTerima) / 1000) : 0;
       const sx = p.tx + (p.vx || 0) * umur, sz = p.tz + (p.vz || 0) * umur;
@@ -166,7 +170,8 @@ import { lapor } from "./dompet.js";
       const bob = animasiJalan(p.grup, Math.hypot(p.x - px0, p.z - pz0), dt);
       animasiHidup(p.grup, t, Math.hypot(p.x - px0, p.z - pz0) < 0.0005);
       p.y = (p.y || 0) + ((p.ty || 0) - (p.y || 0)) * k;
-      p.grup.position.set(p.x, (p.y || 0) + 0.32 + bob * 0.07, p.z);
+      p.grup.position.set(p.x, (p.y || 0) + 0.32 + (p.pribadi ? DUDUK(p.pribadi) : bob * 0.07), p.z);
+      if (p.pribadi && p.grup.userData.kakiK) { p.grup.userData.kakiK.rotation.x = -1.15; p.grup.userData.kakiR.rotation.x = -1.15; }
       p.grup.rotation.y = p.yaw + Math.PI; // model menghadap kebalikan yaw kamera FPS
       if (p.gelembung && performance.now() > p.gelembungSampai) {
         p.grup.remove(p.gelembung); buangGrup(p.gelembung); p.gelembung = null;
@@ -202,14 +207,15 @@ import { lapor } from "./dompet.js";
        Klien lain menaruh karakter di dalam kendaraan yang sama (posisi
        kendaraan sama di semua layar berkat jadwal & jam bersama). y = tinggi
        pijak (peron, tangga) supaya tidak tampil melayang/tenggelam. */
-    const naik = diInterior ? "" : kodeNaik();
+    const naikUmum = diInterior ? "" : kodeNaik(); // bus/KRL: posisi relatif kendaraan
+    const naik = naikUmum || (diInterior ? "" : kodePribadi()); // "pribadi:motor" = kendaraan sendiri (posisi dunia biasa)
     const syaw = diInterior ? interiorKonteks.yawPintu
-      : (naik ? fp.yaw : (modeKamera === "ketiga" ? tp.hadap + Math.PI : fp.yaw));
-    const sy = diInterior || naik ? 0 : Math.round((fp.y || 0) * 100) / 100;
+      : (naikUmum ? fp.yaw : (modeKamera === "ketiga" ? tp.hadap + Math.PI : fp.yaw));
+    const sy = diInterior || naikUmum ? 0 : Math.round((fp.y || 0) * 100) / 100;
     if (!paksa && posTerakhir.x !== null && naik === posTerakhir.naik && Math.abs(sy - posTerakhir.y) < 0.05 &&
-        (naik || (Math.abs(sx - posTerakhir.x) < 0.05 && Math.abs(sz - posTerakhir.z) < 0.05)) &&
+        (naikUmum || (Math.abs(sx - posTerakhir.x) < 0.05 && Math.abs(sz - posTerakhir.z) < 0.05)) &&
         Math.abs(syaw - posTerakhir.yaw) < 0.01) return;
-    if (naik && !paksa && kini - posKirimTerakhir < 400 && naik === posTerakhir.naik && Math.abs(syaw - posTerakhir.yaw) < 0.01) return; // menumpang diam: kendaraan bergerak sendiri
+    if (naikUmum && !paksa && kini - posKirimTerakhir < 400 && naik === posTerakhir.naik && Math.abs(syaw - posTerakhir.yaw) < 0.01) return; // menumpang diam: kendaraan bergerak sendiri
     posTerakhir = { x: sx, z: sz, yaw: syaw, y: sy, naik }; posKirimTerakhir = kini;
     try { ws.send(JSON.stringify({ jenis: "posisi", x: sx, z: sz, yaw: syaw, y: sy, naik })); } catch (e) {}
   }
@@ -306,6 +312,7 @@ import { lapor } from "./dompet.js";
         p.tx = m.x; p.tz = m.z; p.tyaw = m.yaw; p.tTerima = kini;
         p.ty = Number(m.y) || 0;
         const naikBaru = uraiNaik(m.naik);
+        p.pribadi = typeof m.naik === "string" && m.naik.startsWith("pribadi:") ? m.naik.slice(8) : null;
         if (naikBaru && (!p.naik || p.naik.jenis !== naikBaru.jenis || p.naik.n !== naikBaru.n)) { p.nlx = naikBaru.lx; p.nlz = naikBaru.lz; p.yaw = m.yaw; } // baru naik: langsung di tempat
         if (!naikBaru && p.naik) { p.x = m.x; p.z = m.z; p.vx = 0; p.vz = 0; } // baru turun: mulai dari titik turun
         p.naik = naikBaru;
