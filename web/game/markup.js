@@ -56,6 +56,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       <div id="isi-dompet"></div>
     </div>
     <div id="toast-dompet" hidden></div>
+    <div id="tugas-kerja" hidden></div>
     <div id="panel-menu" hidden>
       <div class="pm-judul"><b>Menu Negara</b><button id="tombol-tutup-menu" type="button" aria-label="Tutup menu">✕</button></div>
       <div class="pm-stat">

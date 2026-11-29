@@ -1080,7 +1080,10 @@ export function perbaruiTransportasi(t, dt) {
     const stLalu = k.stasiunKini;
     k.s = _smp.s; k.v = _smp.v; k.berhenti = _smp.a; k.stasiunKini = _smp.b;
     if (k.siap) { // peristiwa lokal (warga NPC & suara) saat jadwal tiba/berangkat
-      if (stLalu < 0 && k.stasiunKini >= 0) peristiwaKeretaBerhenti(k, k.stasiunKini);
+      if (stLalu < 0 && k.stasiunKini >= 0) {
+        peristiwaKeretaBerhenti(k, k.stasiunKini);
+        if (NAIK.aktif && NAIK.obj === k && KAIT_PERJALANAN.tiba) KAIT_PERJALANAN.tiba({ jenis: "kereta", nama: STASIUN[k.stasiunKini].nama });
+      }
       else if (stLalu >= 0 && k.stasiunKini < 0) { tuntaskan(k); bunyiPeristiwa("krlBerangkat", k.mobil[1].position); }
     }
     k.siap = true;
@@ -1099,7 +1102,10 @@ export function perbaruiTransportasi(t, dt) {
       const hLalu = b.halteIdx === undefined ? -1 : b.halteIdx;
       b.s = _smp.s; b.v = _smp.v; b.tunggu = _smp.a; b.halteIdx = _smp.b;
       if (b.siap) {
-        if (hLalu < 0 && b.halteIdx >= 0) { b.halteKini = r.halte[b.halteIdx]; peristiwaBusBerhenti(b, b.halteKini.entri); }
+        if (hLalu < 0 && b.halteIdx >= 0) {
+          b.halteKini = r.halte[b.halteIdx]; peristiwaBusBerhenti(b, b.halteKini.entri);
+          if (NAIK.aktif && NAIK.obj === b && KAIT_PERJALANAN.tiba) KAIT_PERJALANAN.tiba({ jenis: "bus", nama: b.halteKini.nama });
+        }
         else if (hLalu >= 0 && b.halteIdx < 0) {
           tuntaskan(b); bunyiPeristiwa("busBerangkat", b.g.position);
           if (b.halteKini && b.halteKini.entri) b.halteKini.entri.isiUlang = 9 + Math.random() * 8;
@@ -1389,7 +1395,11 @@ var kaitNaik; // { fp, petunjuk(teks), selesai() } — var tanpa inisialisasi: s
 export function setKaitNaik(k) { kaitNaik = k; }
 /* Kait Kartu Merdu (dompet.js): cek(jenis) -> null boleh / teks alasan;
    naik({jenis, rute, asal}) & turun({tujuan, jarak, durasi}) mencatat perjalanan. */
-export const KAIT_PERJALANAN = { cek: null, naik: null, turun: null };
+export const KAIT_PERJALANAN = { cek: null, naik: null, turun: null, tiba: null };
+/* Titik penting untuk pekerjaan & pemandu (kerja.js). */
+export function titikTransportasi() {
+  return { stasiun: STASIUN.map((s) => ({ nama: s.nama, x: s.pintu.x, z: s.pintu.z })), hub: HUB.length ? { nama: "Hub Trans Merdu", x: HUB[0].pusat.x, z: HUB[0].pusat.z } : null };
+}
 function namaPemberhentian(jenis, o) {
   if (jenis === "bus") return (o.halteKini && o.halteKini.nama) || RUTE[o.r].nama;
   return o.stasiunKini >= 0 ? STASIUN[o.stasiunKini].nama : "KRL Merdu";
