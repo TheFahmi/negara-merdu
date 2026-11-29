@@ -646,49 +646,64 @@ body {
    (compositor) — tetap mulus saat thread utama sibuk membangun kota. */
 #muat {
   position: fixed; inset: 0; z-index: 20; overflow: hidden;
-  display: flex; align-items: flex-end; justify-content: center;
-  background: #8fc0ec; padding: 16px 16px max(28px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  background: #3f7fcf; padding: max(9vh, 28px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   transition: opacity .6s ease, transform .6s ease;
 }
 #muat.selesai { opacity: 0; transform: scale(1.04); pointer-events: none; }
 #muat .panorama { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* HP potret: panorama dipendekkan ke 74% atas supaya istana & KRL naik ke
-   tengah layar (tidak tertutup panel); sisa bawah = hamparan sawah (latar). */
+/* HP potret: panorama ditambat ke BAWAH layar (slice) — kota & istana di
+   tengah-bawah, langit di atas diisi judul. */
 @media (max-aspect-ratio: 4/5) {
-  #muat { background: linear-gradient(#4f9a3c, #3f8a35); }
-  #muat .panorama { height: 74%; }
+  #muat .panorama { height: 100%; }
+}
+#muat .muat-merek {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+  animation: merekMasuk .8s cubic-bezier(.2,.8,.2,1) both;
+}
+#muat .lambang { width: 76px; height: 76px; flex: none; filter: drop-shadow(0 8px 18px rgba(60,20,10,.35)); animation: lambangNapas 3.2s ease-in-out infinite; }
+#muat .judul {
+  margin-top: 12px; font-size: clamp(34px, 6vw, 52px); font-weight: 900; letter-spacing: -.03em; line-height: 1;
+  color: #fff; text-shadow: 0 2px 0 rgba(31,60,110,.25), 0 6px 22px rgba(20,40,90,.35);
+}
+#muat .tagline {
+  margin-top: 10px; padding: 5px 14px; border-radius: 99px; font-size: 13px; font-weight: 700; color: #7a1f1f;
+  background: rgba(255, 248, 232, .88); box-shadow: 0 4px 14px rgba(20,40,90,.18);
 }
 #muat .muat-panel {
-  position: relative; width: min(92vw, 420px); padding: 18px 20px 16px; border-radius: 22px;
-  background: rgba(255, 252, 244, .78); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
-  border: 1px solid rgba(255,255,255,.7); box-shadow: 0 18px 50px rgba(40, 30, 10, .28);
-  animation: panelMasuk .7s cubic-bezier(.2,.8,.2,1) both;
+  position: relative; width: min(100%, 400px); padding: 16px 18px 12px; border-radius: 20px;
+  background: rgba(255, 252, 244, .86); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid rgba(255,255,255,.75); box-shadow: 0 16px 44px rgba(20, 40, 20, .3);
+  animation: panelMasuk .7s .1s cubic-bezier(.2,.8,.2,1) both;
 }
-#muat .muat-merek { display: flex; align-items: center; gap: 12px; }
-#muat .lambang { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 4px 8px rgba(122,31,31,.35)); animation: lambangNapas 3s ease-in-out infinite; }
-#muat .judul { font-size: 26px; font-weight: 900; letter-spacing: -.02em; color: #1f2d25; line-height: 1.05; }
-#muat .tagline { font-size: 12.5px; font-weight: 600; color: #7a1f1f; margin-top: 3px; }
-#muat .sub { color: #33463b; font-weight: 700; font-size: 14px; margin: 16px 0 8px; min-height: 1.4em; }
-#muat .bar { position: relative; height: 10px; background: rgba(46, 93, 67, .14); border-radius: 99px; overflow: hidden; }
+#muat .muat-baris { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+#muat .sub { color: #1f2d25; font-weight: 800; font-size: 14.5px; min-height: 1.4em; }
+#muat .langkah-no { flex: none; font-size: 12px; font-weight: 800; color: #2e7d4f; font-variant-numeric: tabular-nums; }
+#muat .langkah-no::after { content: "1 / 4"; }
+#muat[data-langkah="1"] .langkah-no::after { content: "2 / 4"; }
+#muat[data-langkah="2"] .langkah-no::after { content: "3 / 4"; }
+#muat[data-langkah="3"] .langkah-no::after { content: "4 / 4"; }
+#muat .bar { position: relative; height: 8px; background: rgba(46, 93, 67, .14); border-radius: 99px; overflow: hidden; }
 /* Bar progres MURNI animasi CSS (?v=30): digerakkan compositor, kebal
    sumbatan thread utama saat kota dibangun. */
 #muat .bar i {
   display: block; height: 100%; width: 100%; border-radius: 99px; transform: scaleX(0.03); transform-origin: left center;
-  background: linear-gradient(90deg, #2e9e5b, #7bc96f 60%, #f2c230); animation: muatBar 11s ease-out forwards;
+  background: linear-gradient(90deg, #23874c, #3fb56e); animation: muatBar 11s ease-out forwards;
 }
 #muat .bar::after {
   content: ""; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
   animation: kilauBar 1.6s ease-in-out infinite;
 }
-#muat .langkah { display: flex; gap: 6px; margin-top: 10px; }
-#muat .langkah span { flex: 1; height: 4px; border-radius: 99px; background: rgba(46, 93, 67, .16); transition: background .4s ease; }
-#muat[data-langkah="0"] .langkah span:nth-child(-n+1),
-#muat[data-langkah="1"] .langkah span:nth-child(-n+2),
-#muat[data-langkah="2"] .langkah span:nth-child(-n+3),
-#muat[data-langkah="3"] .langkah span:nth-child(-n+4) { background: #2e9e5b; }
-#muat .tips { margin-top: 12px; font-size: 12.5px; color: #43554a; min-height: 2.6em; line-height: 1.4; transition: opacity .35s ease; }
+#muat .tips { margin-top: 12px; font-size: 13px; color: #43554a; min-height: 2.8em; line-height: 1.4; transition: opacity .35s ease; }
 #muat .tips.ganti { opacity: 0; }
+#muat .muat-kaki { margin-top: 8px; padding-top: 9px; border-top: 1px solid rgba(46,93,67,.12); font-size: 11.5px; font-weight: 700; color: #7a1f1f; letter-spacing: .02em; text-align: center; opacity: .8; }
+@media (max-height: 520px) {
+  #muat { padding-top: 18px; }
+  #muat .lambang { width: 52px; height: 52px; }
+  #muat .judul { font-size: 30px; margin-top: 6px; }
+  #muat .muat-kaki { display: none; }
+}
 #muat .m-sinar { transform-origin: 800px 470px; animation: sinarNapas 5s ease-in-out infinite alternate; }
 #muat .m-awan1 { animation: awanA 16s ease-in-out infinite alternate; }
 #muat .m-awan2 { animation: awanB 20s ease-in-out infinite alternate; }
@@ -699,6 +714,7 @@ body {
 #muat .m-bendera { transform-origin: 801px 417px; animation: kibar 1.4s ease-in-out infinite alternate; }
 #muat .m-daun { transform-origin: 154px 640px; animation: daun 4s ease-in-out infinite alternate; }
 #muat .m-daun2 { transform-origin: 1448px 650px; animation: daun 4.6s ease-in-out infinite alternate-reverse; }
+@keyframes merekMasuk { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 @keyframes panelMasuk { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes lambangNapas { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @keyframes kilauBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
@@ -999,6 +1015,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   #hud #tombol-akun { height: 38px; min-height: 38px; padding: 0 12px; font-size: 13px; }
   #hud #tombol-akun.masuk { padding: 0 4px; max-width: none; }
   #hud #tombol-akun.masuk .akun-teks { display: none; } /* HP: cukup avatar */
+  /* 29 Nov 2026: tombol kanan kini 5 (chat, kamera, dompet, menu, akun) —
+     teks merek & statistik dipotong rapi, tidak lagi tertimpa tombol. */
+  .merek-teks { overflow: hidden; }
+  .merek-teks > b { overflow: hidden; text-overflow: ellipsis; }
+  #hud .baris-stat { overflow: hidden; }
+  #hud .tombol-atas { gap: 4px; }
+  #hud #tombol-chat, #hud #tombol-menu, #hud #tombol-dompet, #hud #tombol-foto { width: 36px; height: 36px; min-height: 36px; border-radius: 12px; }
+  #hud #tombol-chat .ik, #hud #tombol-menu .ik, #hud #tombol-dompet .ik, #hud #tombol-foto .ik { width: 18px; height: 18px; }
+  #hud #tombol-akun { height: 36px; min-height: 36px; padding: 0 11px; }
+  #hud #tombol-akun.masuk { padding: 0 2px; }
+  #tombol-akun .avatar { width: 30px; height: 30px; }
+}
+@media (max-width: 440px) { /* statistik kavling disembunyikan, jumlah warga tetap */
+  #hud .baris-stat .titik-stat, #hud .chip-stat[title="Kavling terisi"] { display: none; }
+}
+@media (max-width: 380px) { /* layar sangat sempit: logo saja, teks merek disembunyikan */
+  .merek-teks { display: none; }
 }
 /* Desktop: jangan bentang selebar layar — pecah jadi 2 pil kaca kecil (kiri: merek, kanan: tombol). */
 @media (min-width: 561px) {

@@ -475,7 +475,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
 </div>
 
 <div id="muat">
-  <svg class="panorama" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg class="panorama" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
         <linearGradient id="mLangit" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#3f7fcf"/><stop offset=".45" stop-color="#8fc0ec"/>
@@ -541,21 +541,19 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       <g class="m-daun" fill="#2f6b34"><path d="M154 640 q-80 -10 -120 30 q60 -20 120 -24 Z"/><path d="M154 640 q-30 -70 -90 -80 q50 30 82 82 Z"/><path d="M154 640 q50 -60 110 -60 q-60 20 -104 64 Z"/><path d="M154 640 q80 0 110 44 q-50 -26 -108 -40 Z"/></g>
       <g class="m-daun2" fill="#2f6b34"><path d="M1448 650 q80 -10 120 30 q-60 -20 -120 -24 Z"/><path d="M1448 650 q30 -70 90 -80 q-50 30 -82 82 Z"/><path d="M1448 650 q-50 -60 -110 -60 q60 20 104 64 Z"/><path d="M1448 650 q-80 0 -110 44 q50 -26 108 -40 Z"/></g>
     </svg>
+    <div class="muat-merek">
+      <svg class="lambang" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="gradEmasMuat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6cd6b"/><stop offset="1" stop-color="#dd9a26"/></linearGradient></defs>
+        <circle cx="32" cy="32" r="30" fill="#7a1f1f"/><circle cx="32" cy="32" r="27" fill="none" stroke="#d9a441" stroke-width="1.5" opacity=".7"/>
+        <path d="M32 13 L51 29 L45.5 29 L45.5 49 L37 49 L37 39 L27 39 L27 49 L18.5 49 L18.5 29 L13 29 Z" fill="url(#gradEmasMuat)" stroke="#b97e14" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>
+      <div class="judul">Negara Merdu</div>
+      <div class="tagline">Kota virtual milik warganya</div>
+    </div>
     <div class="muat-panel">
-      <div class="muat-merek">
-        <svg class="lambang" viewBox="0 0 64 64" aria-hidden="true">
-          <defs><linearGradient id="gradEmasMuat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6cd6b"/><stop offset="1" stop-color="#dd9a26"/></linearGradient></defs>
-          <circle cx="32" cy="32" r="30" fill="#7a1f1f"/>
-          <path d="M32 11 L52 28 L46 28 L46 50 L37 50 L37 39 L27 39 L27 50 L18 50 L18 28 L12 28 Z" fill="url(#gradEmasMuat)" stroke="#b97e14" stroke-width="1.2"/>
-        </svg>
-        <div>
-          <div class="judul">Negara Merdu</div>
-          <div class="tagline">Kota virtual milik warganya · @negaramerdu</div>
-        </div>
-      </div>
-      <div class="sub" id="muat-status">Menghubungi Istana Negara…</div>
+      <div class="muat-baris"><span class="sub" id="muat-status">Menghubungi Istana Negara…</span><span class="langkah-no" aria-hidden="true"></span></div>
       <div class="bar"><i id="muat-bar"></i></div>
-      <div class="langkah" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="tips" id="muat-tips">Tips: naik bus Trans Merdu di halte, lalu turun di plaza</div>
+      <div class="muat-kaki">@negaramerdu · merdu.id</div>
     </div>
 </div>`;
