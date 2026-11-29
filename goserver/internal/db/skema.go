@@ -168,6 +168,13 @@ func BuatSkema(ctx context.Context, s *Store) error {
 			barang TEXT NOT NULL,
 			PRIMARY KEY (warga_id, slot)
 		)`,
+		`CREATE TABLE IF NOT EXISTS teman(
+			warga_id BIGINT NOT NULL,
+			teman_id BIGINT NOT NULL,
+			sejak TEXT DEFAULT (to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS')),
+			PRIMARY KEY (warga_id, teman_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_teman_balik ON teman(teman_id)`,
 		`CREATE TABLE IF NOT EXISTS tas_warga(
 			warga_id BIGINT NOT NULL,
 			barang TEXT NOT NULL,

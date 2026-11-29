@@ -40,6 +40,7 @@ import "./perabot.js";
 import "./peringkat.js";
 import "./kendaraanPribadi.js";
 import { perbaruiEmote } from "./emote.js";
+import "./teman.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */
