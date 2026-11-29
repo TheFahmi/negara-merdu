@@ -17,6 +17,7 @@ import (
 //   - tarif   : seluruh tarif bus & KRL (seperti BUMN transportasi)
 //   - ppn     : PPN 11% yang sudah termasuk di harga setiap belanja
 //   - iuran   : sumbangan sukarela warga untuk fasilitas tertentu
+//   - lowongan: PENGELUARAN (nilai negatif) upah lowongan pemerintah
 // Pak Presiden yang memutuskan pemakaiannya untuk pembangunan.
 
 const (
@@ -118,7 +119,7 @@ type EntriKas struct {
 // KasWarga menangani GET /api/kas-warga (publik).
 func (h *Handler) KasWarga(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	rk := RingkasanKas{Sumber: map[string]int64{"tarif": 0, "ppn": 0, "iuran": 0}, Iuran: map[string]int64{}, Terbaru: []EntriKas{}}
+	rk := RingkasanKas{Sumber: map[string]int64{"tarif": 0, "ppn": 0, "iuran": 0, "lowongan": 0}, Iuran: map[string]int64{}, Terbaru: []EntriKas{}}
 	rows, err := h.DB.Pool.Query(ctx, `SELECT sumber, kunci, SUM(n) FROM kas_warga GROUP BY sumber, kunci`)
 	if err != nil {
 		galat(w, 500, "Kesalahan server")

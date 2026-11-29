@@ -8,7 +8,8 @@
    Tujuan ditandai tiang cahaya + panah; bar tugas di atas layar. */
 import { $, JALAN, PUSAT_X, PUSAT_Z, sudutBlok } from "./inti.js";
 import { scene } from "./bersama.js";
-import { UPAH, bayarUpah, daftarTab, rupiah, segarkanBilaTerbuka, toast } from "./dompet.js";
+import { UPAH, aksiServer, bayarUpah, daftarTab, esc, lapor, modeServer, rupiah, segarkanBilaTerbuka, toast } from "./dompet.js";
+import { sesi } from "./ui.js";
 import { fp, modeKamera } from "./kamera.js";
 import { KAIT_PERJALANAN, sedangNaik, titikTransportasi } from "./transportasi.js";
 import { rumahKlik } from "./rumah.js";
@@ -75,12 +76,42 @@ KAIT_PERJALANAN.tiba = ({ jenis, nama }) => {
   if (tugas.n >= 10) { toast("Tugas kondektur selesai (10 halte)"); berhenti(true); segarkanBilaTerbuka(); }
 };
 
+/* ---------- LOWONGAN DARI PEMERINTAH (dibayar Kas Pajak Warga) ---------- */
+let lowongan = null, lowonganDimuat = 0, klaimJalan = false;
+async function muatLowongan() {
+  try {
+    const r = await fetch("/api/lowongan", sesi.token ? { headers: { Authorization: "Bearer " + sesi.token } } : undefined);
+    if (r.ok) { lowongan = (await r.json()).lowongan || []; lowonganDimuat = Date.now(); segarkanBilaTerbuka(); }
+  } catch (e) { /* luring */ }
+}
+function mulaiLowongan(l) {
+  berhenti(true);
+  tugas.profesi = "lowongan"; tugas.lowongan = l; tugas.mulai = performance.now();
+  tandai({ nama: l.tempat, x: l.x, z: l.z });
+  toast("Lowongan diambil: " + l.judul + " — datang ke " + l.tempat);
+}
+async function klaimLowongan() {
+  if (klaimJalan) return; klaimJalan = true;
+  const l = tugas.lowongan;
+  try {
+    const j = await aksiServer({ jenis: "lowongan", id: l.id });
+    toast("Tugas selesai: " + l.judul + " · +" + rupiah(j.n) + " dari Kas Pajak Warga", 4500);
+    lapor("kerja", { n: j.n });
+  } catch (e) { toast(e.message); }
+  klaimJalan = false; lowongan = null; berhenti(true); segarkanBilaTerbuka();
+}
+
 /* ---------- loop tugas (5x/detik) ---------- */
 setInterval(() => {
   if (!tugas.profesi) return;
   const t = tugas.tujuan, d = t ? Math.hypot(fp.x - t.x, fp.z - t.z) : 0;
   const jarak = t ? (d > 1000 ? (d / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(d) + " m") : "";
   const P = tugas.profesi;
+  if (P === "lowongan") {
+    bar("Lowongan: " + tugas.lowongan.judul + " · menuju " + t.nama + " · " + jarak);
+    if (jalanKaki() && d < 10) klaimLowongan();
+    return;
+  }
   if (P === "kurir") {
     bar((tugas.tahap === "ambil" ? "Ambil paket di Pasar Desa" : "Antar paket ke " + t.nama) + " · " + jarak);
     if (jalanKaki() && d < 6) {
@@ -117,7 +148,19 @@ setInterval(() => {
 
 daftarTab("kerja", (el) => {
   let h = "";
-  if (tugas.profesi) h += '<div class="misi selesai"><b>Sedang bekerja: ' + PROFESI[tugas.profesi].nama + '</b><p>' + PROFESI[tugas.profesi].desk + '</p><button type="button" class="dompet-tombol sekunder" id="kerja-berhenti">Berhenti bekerja</button></div>';
+  if (!lowongan || Date.now() - lowonganDimuat > 20000) muatLowongan();
+  if (lowongan && lowongan.length) {
+    h += '<div class="dompet-judul">Lowongan dari Pemerintah · dibayar Kas Pajak Warga</div>';
+    for (const l of lowongan) {
+      const penuh = l.terisi >= l.kuota, sedang = tugas.profesi === "lowongan" && tugas.lowongan && tugas.lowongan.id === l.id;
+      const label = l.diambil ? "Sudah dikerjakan" : sedang ? "Sedang dikerjakan" : penuh ? "Kuota penuh" : !modeServer() ? "Masuk dulu" : "Ambil";
+      h += '<div class="misi lowongan"><b>' + esc(l.judul) + "</b><p>" + esc(l.desk || "") + (l.desk ? " " : "") + "Lokasi: " + esc(l.tempat) + ".</p>" +
+        '<div class="misi-kaki"><span>' + rupiah(l.upah) + " · sisa " + Math.max(0, l.kuota - l.terisi) + " dari " + l.kuota + " warga</span>" +
+        '<button type="button" class="dompet-tombol" data-lowongan="' + l.id + '"' + (label === "Ambil" ? "" : " disabled") + ">" + label + "</button></div></div>";
+    }
+  }
+  if (tugas.profesi === "lowongan") h += '<div class="misi selesai"><b>Sedang mengerjakan lowongan</b><p>' + esc(tugas.lowongan.judul) + '</p><button type="button" class="dompet-tombol sekunder" id="kerja-berhenti">Batalkan</button></div>';
+  else if (tugas.profesi) h += '<div class="misi selesai"><b>Sedang bekerja: ' + PROFESI[tugas.profesi].nama + '</b><p>' + PROFESI[tugas.profesi].desk + '</p><button type="button" class="dompet-tombol sekunder" id="kerja-berhenti">Berhenti bekerja</button></div>';
   h += '<div class="dompet-judul">Pilih pekerjaan</div>';
   for (const [id, p] of Object.entries(PROFESI)) {
     if (id === tugas.profesi) continue;
@@ -125,5 +168,6 @@ daftarTab("kerja", (el) => {
   }
   el.innerHTML = h;
   el.querySelectorAll("[data-kerja]").forEach((b) => b.addEventListener("click", () => { mulai(b.dataset.kerja); document.querySelector("#panel-dompet").hidden = true; }));
+  el.querySelectorAll("[data-lowongan]").forEach((b) => b.addEventListener("click", () => { const l = lowongan.find((x) => String(x.id) === b.dataset.lowongan); if (l) { mulaiLowongan(l); document.querySelector("#panel-dompet").hidden = true; } }));
   const bh = el.querySelector("#kerja-berhenti"); if (bh) bh.addEventListener("click", () => berhenti(false));
 });

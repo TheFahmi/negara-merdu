@@ -108,7 +108,8 @@ func hadiahMisi(id string) int64 {
 
 // Handler: endpoint dompet.
 type Handler struct {
-	DB *db.Store
+	DB         *db.Store
+	AdminToken string // untuk endpoint admin lowongan
 
 	mu       sync.Mutex
 	upahLalu map[string]time.Time // "wargaID|jenis" -> klaim terakhir
@@ -298,6 +299,7 @@ func potong(s string, n int) string {
 //	beli     {barang}                             -> belanja (lihat belanja.go)
 //	pakai    {barang}                             -> pakai/makan barang di tas
 //	iuran    {kunci, n}                           -> sumbang saldo ke fasilitas (Kas Pajak Warga)
+//	lowongan {id}                                 -> klaim upah lowongan pemerintah (dibayar Kas Pajak Warga)
 //
 // Balasan: {ok, saldo, pesan?, ...} atau galat 4xx berpesan untuk pemain.
 func (h *Handler) Aksi(w http.ResponseWriter, r *http.Request) {
@@ -370,6 +372,8 @@ func (h *Handler) Aksi(w http.ResponseWriter, r *http.Request) {
 		h.pakai(w, r, wid, strAmbil(data, "barang"), balas)
 	case "iuran":
 		h.iuran(w, r, wid, data, balas)
+	case "lowongan":
+		h.klaimLowongan(w, r, wid, int64(angka(data, "id")), balas)
 	default:
 		galat(w, 400, "Aksi tidak dikenal")
 	}

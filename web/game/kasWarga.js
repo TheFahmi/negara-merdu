@@ -20,7 +20,8 @@ KAIT_PEMBANGUNAN.tambahan = (isi, d) => {
   const kotak = elemenBangun("div", "kas-warga");
   kotak.append(elemenBangun("b", "kas-warga-judul", "Kas Pajak Warga"),
     elemenBangun("div", "kas-warga-total", rupiah(kas.total)),
-    elemenBangun("div", "kas-warga-rinci", "Tarif bus & KRL " + rupiah(kas.sumber.tarif || 0) + " · PPN belanja " + rupiah(kas.sumber.ppn || 0) + " · Iuran " + rupiah(kas.sumber.iuran || 0)),
+    elemenBangun("div", "kas-warga-rinci", "Tarif bus & KRL " + rupiah(kas.sumber.tarif || 0) + " · PPN belanja " + rupiah(kas.sumber.ppn || 0) + " · Iuran " + rupiah(kas.sumber.iuran || 0) +
+      (kas.sumber.lowongan ? " · Dipakai upah lowongan " + rupiah(-kas.sumber.lowongan) : "")),
     elemenBangun("div", "kas-warga-rinci", "Hari ini +" + rupiah(kas.hari_ini || 0) + " · " + (kas.penyumbang || 0) + " warga ikut iuran. Terpisah dari Kas Negara (like & share); pemakaiannya diputuskan Pak Presiden."));
   const ringkas = isi.querySelector(".pembangunan-ringkasan");
   if (ringkas) ringkas.after(kotak); else isi.prepend(kotak);

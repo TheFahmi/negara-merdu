@@ -207,7 +207,7 @@ func main() {
 	}
 	pemiluH := &pemilu.Handler{DB: store, AdminToken: konf.AdminToken, MinWarga: konf.MinWarga}
 	pembH := &pembangunan.Handler{DB: store, AdminToken: konf.AdminToken}
-	dompetH := &dompet.Handler{DB: store}
+	dompetH := &dompet.Handler{DB: store, AdminToken: konf.AdminToken}
 	statis := sajiStatis(konf.DirPublik)
 
 	akar := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -249,6 +249,9 @@ func main() {
 				return
 			case "/api/teman":
 				dompetH.DaftarTeman(w, r)
+				return
+			case "/api/lowongan":
+				dompetH.DaftarLowongan(w, r)
 				return
 			case "/api/waktu": // jam server untuk sinkron kendaraan & lampu lalu lintas
 				w.Header().Set("Content-Type", "application/json")
@@ -294,6 +297,10 @@ func main() {
 				dompetH.TataPerabot(w, r)
 			case "/api/teman":
 				dompetH.UbahTeman(w, r)
+			case "/api/admin/lowongan":
+				dompetH.BuatLowongan(w, r)
+			case "/api/admin/lowongan/tutup":
+				dompetH.TutupLowongan(w, r)
 			case "/api/logout":
 				wargaH.Logout(w, r)
 			case "/api/pemilu/calon":
