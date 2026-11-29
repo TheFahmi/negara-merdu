@@ -796,7 +796,7 @@ export function bangunTransportasi() {
     const entri = { papan, halte: true, tunggu: { h: [] }, normal: { x: -nx, z: -nz }, y: hy, pusat: { x: hx + nx * 0.6, z: hz + nz * 0.6, yaw: Math.atan2(nx, nz) }, tangen: { x: tx, z: tz }, rute: r };
     HALTE_SEMUA.push(entri);
     for (let i = 0; i < 2; i++) tambahTunggu(entri, { x: hx + nx * 0.6 + (i - 0.5) * 1.4 * nz, z: hz + nz * 0.6 - (i - 0.5) * 1.4 * nx, y: hy + 0.02, yaw: Math.atan2(nx, nz) }, "h");
-    r.halte.push({ s: sh, pos: { x: p.x - nx * 3.3, z: p.z - nz * 3.3, yaw: Math.atan2(-p.hx, -p.hz) }, entri });
+    r.halte.push({ s: sh, nama: nama && nama !== "HUB TRANS MERDU" ? nama : (nama ? "Hub Trans Merdu" : null), pos: { x: p.x - nx * 3.3, z: p.z - nz * 3.3, yaw: Math.atan2(-p.hx, -p.hz) }, entri });
     return entri;
   };
   const zHub = czB(36);
@@ -815,7 +815,7 @@ export function bangunTransportasi() {
   pasangHalte(RUTE[2], sTerdekatJalur(R2B, cxK(38) + 3.5, czB(30)), "Halte Pasar");
   pasangHalte(RUTE[1], sTerdekatJalur(R2A, cxK(46) + 3.5, czB(31)), "Halte Masjid");
   pasangHalte(RUTE[2], sTerdekatJalur(R2B, cxK(46) - 3.5, czB(31)), "Halte Masjid");
-  for (const r of RUTE) r.halte.sort((a, b) => a.s - b.s);
+  for (const r of RUTE) { r.halte.sort((a, b) => a.s - b.s); r.halte.forEach((h, i) => { h.nama = h.nama || r.nama + " · Halte " + (i + 1); }); }
   bangunGedungHub(grup, zHub);
   const WARNA = ["#2e9e5b", "#1d5a8f", "#e8943a", "#c8102e", "#7b2ff7"];
   for (let i = 0; i < N_BUS[0]; i++) { const b = buatBus(WARNA[i % WARNA.length]); grup.add(b); bus.push({ g: b, r: 0, s: R1.total * i / N_BUS[0], v: 0, tunggu: 0, halteTerakhir: -1, halteKini: null }); }
@@ -1138,6 +1138,11 @@ export function perbaruiTransportasi(t, dt) {
   }
   perbaruiGerbangBus(dt, bus.map((b) => b.g.position));
   perbaruiPapanTiba(t, dt); tTerakhir = t;
+  if (NAIK.aktif && NAIK.obj) { // jarak tempuh penumpang (Kartu Merdu)
+    const o = NAIK.obj, L = (o.J || RUTE[o.r].R).total;
+    let d = o.s - NAIK.sLalu; if (d < -L / 2) d += L; else if (d > L / 2) d -= L;
+    if (Math.abs(d) < 200) NAIK.jarak += Math.abs(d); NAIK.sLalu = o.s;
+  }
   perbaruiPenumpang(dt);
 }
 
@@ -1382,8 +1387,18 @@ export function aksiTransportasi(fp) {
 }
 var kaitNaik; // { fp, petunjuk(teks), selesai() } — var tanpa inisialisasi: setKaitNaik dipanggil rumah.js saat modul ini masih dievaluasi (impor melingkar)
 export function setKaitNaik(k) { kaitNaik = k; }
+/* Kait Kartu Merdu (dompet.js): cek(jenis) -> null boleh / teks alasan;
+   naik({jenis, rute, asal}) & turun({tujuan, jarak, durasi}) mencatat perjalanan. */
+export const KAIT_PERJALANAN = { cek: null, naik: null, turun: null };
+function namaPemberhentian(jenis, o) {
+  if (jenis === "bus") return (o.halteKini && o.halteKini.nama) || RUTE[o.r].nama;
+  return o.stasiunKini >= 0 ? STASIUN[o.stasiunKini].nama : "KRL Merdu";
+}
 function naik(jenis, obj) {
-  Object.assign(NAIK, { aktif: true, jenis, obj });
+  const alasan = KAIT_PERJALANAN.cek && KAIT_PERJALANAN.cek(jenis);
+  if (alasan) { kaitNaik.petunjuk(alasan); return; }
+  Object.assign(NAIK, { aktif: true, jenis, obj, jarak: 0, sLalu: obj.s, t0: performance.now(), asal: namaPemberhentian(jenis, obj) });
+  if (KAIT_PERJALANAN.naik) KAIT_PERJALANAN.naik({ jenis, rute: jenis === "bus" ? RUTE[obj.r].nama : "KRL Merdu", asal: NAIK.asal });
   const fp = kaitNaik.fp;
   if (jenis === "bus") { NAIK.lx = 0.2; NAIK.lz = PINTU_BUS_Z; NAIK.lantaiY = obj.g.userData.lantaiY !== undefined ? obj.g.userData.lantaiY : 0.65; NAIK.mataY = obj.g.userData.mataY !== undefined ? obj.g.userData.mataY : null; fp.yaw = Math.PI; }
   else { NAIK.lx = -18.4; NAIK.lz = 0; NAIK.lantaiY = 0.5; NAIK.mataY = null; fp.yaw = -Math.PI / 2; }
@@ -1393,6 +1408,7 @@ function naik(jenis, obj) {
 }
 function turun() {
   const fp = kaitNaik.fp, o = NAIK.obj;
+  if (KAIT_PERJALANAN.turun) KAIT_PERJALANAN.turun({ jenis: NAIK.jenis, asal: NAIK.asal, tujuan: namaPemberhentian(NAIK.jenis, o), jarak: NAIK.jarak || 0, durasi: (performance.now() - NAIK.t0) / 1000 });
   if (NAIK.jenis === "bus") { const h = (o.halteKini && o.halteKini.pos) || duniaDari(o.g, 4, 0, PINTU_BUS_Z); fp.x = h.x; fp.z = h.z; if (h.yaw !== undefined) fp.yaw = h.yaw; fp.pitch = 0; }
   else { const p = STASIUN[Math.max(0, o.stasiunKini)].pintu; fp.x = p.x; fp.z = p.z; fp.yaw = 0; }
   fp.y = 0;

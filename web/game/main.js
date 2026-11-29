@@ -28,6 +28,7 @@ import { bangunTransportasi, perbaruiTransportasi, posisiSuaraKendaraan, rintang
 import { pasangPengaturanSuara, perbaruiSuara } from "./suara.js";
 import { wkt } from "./bersama.js";
 import { mulaiJamBersama, tBersama } from "./jamBersama.js";
+import "./dompet.js"; // Kartu Merdu, misi harian, pekerjaan
 
   /* ================= ANIMASI ================= */
   mulaiJamBersama();

@@ -21,6 +21,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       </div>
       <div class="tombol-atas">
         <button id="tombol-chat" type="button" aria-label="Buka chat Istana Negara"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="lencana-chat" hidden>0</span></button>
+        <button id="tombol-dompet" type="button" aria-label="Buka Kartu Merdu, misi & pekerjaan"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg><span id="lencana-dompet" hidden>!</span></button>
         <button id="tombol-menu" type="button" aria-label="Buka menu"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
         <button id="tombol-akun" type="button" aria-haspopup="true"><span class="akun-teks">Masuk</span></button>
       </div>
@@ -44,6 +45,16 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
         <button type="submit" id="kirim-chat">Kirim</button>
       </form>
     </div>
+    <div id="panel-dompet" hidden>
+      <div class="pm-judul"><b>Dompet Warga</b><button id="tombol-tutup-dompet" type="button" aria-label="Tutup">✕</button></div>
+      <div class="seg" id="seg-dompet">
+        <button type="button" data-tab="kartu" class="aktif">Kartu Merdu</button>
+        <button type="button" data-tab="misi">Misi</button>
+        <button type="button" data-tab="kerja">Pekerjaan</button>
+      </div>
+      <div id="isi-dompet"></div>
+    </div>
+    <div id="toast-dompet" hidden></div>
     <div id="panel-menu" hidden>
       <div class="pm-judul"><b>Menu Negara</b><button id="tombol-tutup-menu" type="button" aria-label="Tutup menu">✕</button></div>
       <div class="pm-stat">
