@@ -24,12 +24,14 @@ import { perbaruiPlazaRamai } from "./plazaRamai.js";
 import { perbaruiJam } from "./jam.js";
 import { PARKIR_POLISI, bangunGedungKaca, perbaruiGedungKaca, rintanganGedung } from "./gedungKaca.js";
 import { bangunKeamananIstana, bangunPatroliPolisi, perbaruiKeamanan } from "./keamanan.js";
-import { bangunTransportasi, perbaruiTransportasi, posisiSuaraKendaraan, rintanganTransportasi } from "./transportasi.js";
+import { bangunTransportasi, perbaruiTransportasi, posisiSuaraKendaraan, rintanganTransportasi, sedangNaik } from "./transportasi.js";
 import { pasangPengaturanSuara, perbaruiSuara } from "./suara.js";
 import { wkt } from "./bersama.js";
 import { mulaiJamBersama, tBersama } from "./jamBersama.js";
 import "./dompet.js"; // Kartu Merdu, misi harian, pekerjaan
 import "./misi.js";
+import { perbaruiCuaca } from "./cuaca.js";
+import "./acara.js";
 
   /* ================= ANIMASI ================= */
   mulaiJamBersama();
@@ -90,6 +92,7 @@ import "./misi.js";
     perbaruiAksiInterior();
     gambarMinimap();
     tambahWaktuSiklus(dt); // waktuSiklus milik bersama.js
+    perbaruiCuaca(dt, diInterior || sedangNaik()); // cuaca bersama (cerah/mendung/hujan) — sebelum terapkanWaktu
     terapkanWaktu(dt, false); // fase cahaya: lerp halus ke preset aktif (Paket 3 ?v=15)
     perbaruiLaluLintas(tB);
     perbaruiIklan(t);

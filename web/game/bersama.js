@@ -346,6 +346,25 @@ import { $, BLOK_BARIS, BLOK_KOLOM, JALAN, KAPASITAS, KOTA_D, KOTA_W, KUNCI_ANGK
     matBintang.opacity = wkt.bintang;
     matAwan.color.copy(wkt.awan); matAwan.emissiveIntensity = wkt.intAwan;
     if (MAT_JENDELA.mat) MAT_JENDELA.mat.emissiveIntensity = wkt.jendela;
+    terapkanCuaca();
+  }
+  /* CUACA (29 Nov 2026, cuaca.js): mendung 0..1 meredupkan matahari &
+     langit ke abu-abu; hujan 0..1 menambah kabut. Diterapkan SESUDAH
+     preset waktu tiap frame, jadi tidak menimpa siklus siang-malam. */
+  export const CUACA = { mendung: 0, hujan: 0 };
+  const _abu = new THREE.Color(), _abuTua = new THREE.Color(0x5d666e);
+  function keAbu(c, k) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; _abu.setRGB(l, l, l * 1.04).lerp(_abuTua, 0.25 * k); c.lerp(_abu, k); }
+  function terapkanCuaca() {
+    const m = CUACA.mendung, h = CUACA.hujan;
+    if (m < 0.005 && h < 0.005) { scene.fog.near = 2600; scene.fog.far = 9000; return; }
+    matahari.intensity *= 1 - 0.72 * m;
+    hemi.intensity *= 1 - 0.22 * m;
+    for (const u of ["atas", "tengah", "bawah"]) keAbu(kubahLangit.material.uniforms[u].value, 0.8 * m);
+    keAbu(scene.fog.color, 0.8 * m);
+    if (scene.background && scene.background.isColor) keAbu(scene.background, 0.8 * m);
+    keAbu(matAwan.color, 0.7 * m);
+    renderer.toneMappingExposure *= 1 - 0.12 * m;
+    scene.fog.near = 2600 * (1 - 0.85 * h); scene.fog.far = 9000 * (1 - 0.6 * h);
   }
 
   export const M = (warna, kasar) => new THREE.MeshStandardMaterial({ color: warna, roughness: kasar == null ? 0.95 : kasar, flatShading: true });

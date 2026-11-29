@@ -21,6 +21,7 @@ const DAFTAR = [
   { id: "mall", judul: "Cuci Mata", desk: "Masuk ke Merdu Mall.", target: 1, hadiah: 10000, cek: (j, d) => (j === "masuk" && d.tempat === "mall" ? 1 : 0) },
   { id: "istana", judul: "Sowan ke Istana", desk: "Berkunjung ke dalam Istana Negara.", target: 1, hadiah: 12000, cek: (j, d) => (j === "masuk" && d.tempat === "istana" ? 1 : 0) },
   { id: "tamu", judul: "Silaturahmi", desk: "Bertamu ke rumah 2 warga.", target: 2, hadiah: 15000, cek: (j, d) => (j === "masuk" && d.tempat === "rumah" ? 1 : 0) },
+  { id: "acara", judul: "Warga Guyub", desk: "Datang ke acara kota yang sedang berlangsung (lihat Menu → Acara).", target: 1, hadiah: 25000, cek: (j) => (j === "acara" ? 1 : 0) },
   { id: "sapa", judul: "Sapa Tetangga", desk: "Kirim pesan di chat (perlu masuk akun warga).", target: 1, hadiah: 8000, cek: (j) => (j === "chat" ? 1 : 0) },
 ];
 const BONUS = 20000;
