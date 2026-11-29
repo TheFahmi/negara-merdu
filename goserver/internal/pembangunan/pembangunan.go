@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"pinarak/internal/db"
+	"pinarak/internal/warga"
 )
 
 // FasilitasDef: definisi tetap satu fasilitas (peta lahan + biaya kas
@@ -83,6 +84,8 @@ type Item struct {
 	DibangunPada *string `json:"dibangun_pada"`
 	Voting       bool    `json:"voting,omitempty"`
 	Owner        string  `json:"owner,omitempty"`
+	Dukungan     int     `json:"dukungan"`           // jumlah warga yang mendukung
+	Didukung     bool    `json:"didukung,omitempty"` // pemanggil (bersesi) sudah mendukung
 }
 
 // Seed mengisi tabel pembangunan dari definisi (idempoten). Definisi
@@ -171,10 +174,49 @@ func (h *Handler) adminSah(r *http.Request) bool {
 		[]byte(r.Header.Get("X-Admin-Token")), []byte(h.AdminToken)) == 1
 }
 
-// Daftar menangani GET /api/pembangunan (publik).
+// isiDukungan mengisi jumlah dukungan tiap fasilitas (+ tanda didukung
+// bila wargaID > 0).
+func isiDukungan(ctx context.Context, q db.Querier, daftar []Item, wargaID int64) error {
+	rows, err := q.Query(ctx, "SELECT kunci, COUNT(*), BOOL_OR(warga_id = $1) FROM dukungan_pembangunan GROUP BY kunci", wargaID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	jml := map[string]int{}
+	saya := map[string]bool{}
+	for rows.Next() {
+		var k string
+		var n int
+		var b bool
+		if err := rows.Scan(&k, &n, &b); err != nil {
+			return err
+		}
+		jml[k], saya[k] = n, b
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range daftar {
+		daftar[i].Dukungan = jml[daftar[i].Kunci]
+		daftar[i].Didukung = saya[daftar[i].Kunci]
+	}
+	return nil
+}
+
+// Daftar menangani GET /api/pembangunan (publik; bersesi -> tanda didukung).
 func (h *Handler) Daftar(w http.ResponseWriter, r *http.Request) {
 	daftar, err := DaftarStatus(r.Context(), h.DB.Pool)
 	if err != nil {
+		galat(w, 500, "Kesalahan server")
+		return
+	}
+	var wid int64
+	if r.Header.Get("Authorization") != "" {
+		if row := warga.DariHeader(r.Context(), h.DB.Pool, r); row != nil {
+			wid = row.ID
+		}
+	}
+	if err := isiDukungan(r.Context(), h.DB.Pool, daftar, wid); err != nil {
 		galat(w, 500, "Kesalahan server")
 		return
 	}
@@ -224,4 +266,46 @@ func (h *Handler) Bangun(w http.ResponseWriter, r *http.Request) {
 	tulisJSON(w, 201, map[string]any{
 		"ok": true, "kunci": kunci, "nama": f.Nama, "dibangun_pada": sekarang,
 	})
+}
+
+// Dukung menangani POST /api/pembangunan/dukung (butuh sesi): body
+// {kunci, dukung: true|false}. Hanya fasilitas yang belum berdiri dan
+// bukan bangunan voting. Mengembalikan jumlah dukungan terbaru.
+func (h *Handler) Dukung(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	row := warga.DariHeader(ctx, h.DB.Pool, r)
+	if row == nil {
+		galat(w, 401, "Masuk dulu pakai Kartu Warga Negara untuk mendukung")
+		return
+	}
+	data := bacaJSON(r)
+	if data == nil {
+		galat(w, 400, "Data tidak valid")
+		return
+	}
+	kunci := strAmbil(data, "kunci")
+	f, ok := perKunci[kunci]
+	if !ok || f.Voting {
+		galat(w, 404, "Fasilitas tidak dikenal")
+		return
+	}
+	var status string
+	if err := h.DB.Pool.QueryRow(ctx, "SELECT status FROM pembangunan WHERE kunci=$1", kunci).Scan(&status); err == nil && status == "terbangun" {
+		galat(w, 409, f.Nama+" sudah berdiri")
+		return
+	}
+	dukung, _ := data["dukung"].(bool)
+	var err error
+	if dukung {
+		_, err = h.DB.Pool.Exec(ctx, "INSERT INTO dukungan_pembangunan(kunci, warga_id) VALUES($1,$2) ON CONFLICT DO NOTHING", kunci, row.ID)
+	} else {
+		_, err = h.DB.Pool.Exec(ctx, "DELETE FROM dukungan_pembangunan WHERE kunci=$1 AND warga_id=$2", kunci, row.ID)
+	}
+	if err != nil {
+		galat(w, 500, "Kesalahan server")
+		return
+	}
+	var n int
+	_ = h.DB.Pool.QueryRow(ctx, "SELECT COUNT(*) FROM dukungan_pembangunan WHERE kunci=$1", kunci).Scan(&n)
+	tulisJSON(w, 200, map[string]any{"ok": true, "kunci": kunci, "dukungan": n, "didukung": dukung})
 }

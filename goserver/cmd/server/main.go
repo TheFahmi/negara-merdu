@@ -266,6 +266,8 @@ func main() {
 				wargaH.Lengkapi(w, r)
 			case "/api/rumah-saya":
 				wargaH.RumahSaya(w, r)
+			case "/api/pembangunan/dukung":
+				pembH.Dukung(w, r)
 			case "/api/logout":
 				wargaH.Logout(w, r)
 			case "/api/pemilu/calon":

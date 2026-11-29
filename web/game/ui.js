@@ -1137,7 +1137,7 @@ import { buangGrup, perbaruiStatusChat, sambungUlangWS } from "./jaringan.js";
     $("#pembangunan-overlay").hidden = false;
     let d = null;
     try {
-      const r = await fetch("/api/pembangunan");
+      const r = await fetch("/api/pembangunan", sesi.token ? { headers: { Authorization: "Bearer " + sesi.token } } : undefined);
       if (r.ok) d = await r.json();
     } catch (e) {}
     if (!d) {
@@ -1155,6 +1155,8 @@ import { buangGrup, perbaruiStatusChat, sambungUlangWS } from "./jaringan.js";
     const ringkas = elemenBangun("div", "pembangunan-ringkasan",
       "Sudah berdiri " + (d.terbangun || 0) + " dari " + (d.total || 0) + " fasilitas.");
     isi.appendChild(ringkas);
+    const top = (d.fasilitas || []).filter((f) => f.status !== "terbangun" && !f.voting && f.dukungan > 0).sort((a, b) => b.dukungan - a.dukungan)[0];
+    if (top) isi.appendChild(elemenBangun("p", "pembangunan-catatan", "Paling didukung warga: " + top.nama + " (" + formatAngkaID(top.dukungan) + " dukungan)."));
     for (const f of d.fasilitas || []) {
       const baris = elemenBangun("div", "fasilitas-baris" + (f.status === "terbangun" ? " berdiri" : ""));
       const kiri = elemenBangun("div", "fasilitas-kiri");
@@ -1173,12 +1175,35 @@ import { buangGrup, perbaruiStatusChat, sambungUlangWS } from "./jaringan.js";
         }
       } else {
         kanan.appendChild(elemenBangun("span", "fasilitas-status", "Belum dibangun"));
+        if (!f.voting) kanan.appendChild(tombolDukung(f, d));
       }
       baris.appendChild(kanan);
       isi.appendChild(baris);
     }
     isi.appendChild(elemenBangun("p", "pembangunan-catatan",
       "Mau mengusulkan fasilitas berikutnya? Tulis usulmu di komentar postingan Instagram @negaramerdu."));
+  }
+  /* DUKUNGAN WARGA (29 Nov 2026): tiap warga bisa mendukung rencana
+     pembangunan yang belum berdiri (sekali per fasilitas, bisa dibatalkan).
+     Jumlah dukungan terlihat semua orang — sinyal untuk Pak Presiden. */
+  function tombolDukung(f, d) {
+    const b = elemenBangun("button", "tombol-dukung" + (f.didukung ? " aktif" : ""), (f.didukung ? "♥ Didukung · " : "♡ Dukung · ") + formatAngkaID(f.dukungan || 0));
+    b.type = "button";
+    b.addEventListener("click", async () => {
+      if (!sesi.token) { b.textContent = "Masuk dulu untuk mendukung"; return; }
+      b.disabled = true;
+      try {
+        const r = await fetch("/api/pembangunan/dukung", {
+          method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sesi.token },
+          body: JSON.stringify({ kunci: f.kunci, dukung: !f.didukung }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "gagal");
+        f.didukung = j.didukung; f.dukungan = j.dukungan;
+        gambarPanelPembangunan(d);
+      } catch (e) { b.disabled = false; b.textContent = "Gagal: " + e.message; }
+    });
+    return b;
   }
   $("#tombol-pembangunan").addEventListener("click", bukaPembangunan);
   $("#tutup-pembangunan").addEventListener("click", () => { $("#pembangunan-overlay").hidden = true; });

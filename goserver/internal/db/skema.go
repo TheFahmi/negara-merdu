@@ -107,6 +107,14 @@ func BuatSkema(ctx context.Context, s *Store) error {
 			status TEXT NOT NULL DEFAULT 'belum',
 			dibangun_pada TEXT
 		)`,
+		// Dukungan warga untuk rencana pembangunan (29 Nov 2026): satu
+		// dukungan per warga per fasilitas; sinyal untuk Pak Presiden.
+		`CREATE TABLE IF NOT EXISTS dukungan_pembangunan(
+			kunci TEXT NOT NULL,
+			warga_id BIGINT NOT NULL,
+			waktu TEXT DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
+			PRIMARY KEY (kunci, warga_id)
+		)`,
 		// Atur ulang PIN lewat DM Instagram (26 Nov 2026): satu baris per
 		// sesi reset. Kode hanya disimpan sebagai hash PBKDF2 (+salt,
 		// skema sama seperti PIN warga); waktu sebagai unix detik untuk

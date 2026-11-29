@@ -1095,3 +1095,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.2); max-width: 90vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #tugas-kerja[hidden] { display: none; }
+
+/* ---------- Dukungan pembangunan (29 Nov 2026) ---------- */
+.tombol-dukung { margin-top: 5px; border: 1.5px solid #d63b2f; background: #fff; color: #d63b2f; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tombol-dukung.aktif { background: #d63b2f; color: #fff; }
+.tombol-dukung:disabled { opacity: .6; }
