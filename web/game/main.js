@@ -32,6 +32,7 @@ import "./dompet.js"; // Kartu Merdu, misi harian, pekerjaan
 import "./misi.js";
 import { perbaruiCuaca } from "./cuaca.js";
 import "./acara.js";
+import "./rumahSaya.js";
 
   /* ================= ANIMASI ================= */
   mulaiJamBersama();

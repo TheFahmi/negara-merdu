@@ -50,7 +50,8 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
       <div class="seg" id="seg-dompet">
         <button type="button" data-tab="kartu" class="aktif">Kartu Merdu</button>
         <button type="button" data-tab="misi">Misi</button>
-        <button type="button" data-tab="kerja">Pekerjaan</button>
+        <button type="button" data-tab="kerja">Kerja</button>
+        <button type="button" data-tab="rumah">Rumah</button>
       </div>
       <div id="isi-dompet"></div>
     </div>

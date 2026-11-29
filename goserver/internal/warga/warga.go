@@ -443,7 +443,7 @@ func (h *Handler) Lengkapi(w http.ResponseWriter, r *http.Request) {
 		galat(w, 400, "Pilihan rupa karakter tidak valid")
 		return
 	} else if ada {
-		rupa = v
+		rupa = pertahankanRumah(v, row.Rupa) // cat rumah tidak ikut terhapus
 	}
 	if _, err := h.DB.Pool.Exec(ctx, "UPDATE warga SET rupa=$1 WHERE id=$2", rupa, row.ID); err != nil {
 		galat(w, 500, "Kesalahan server")

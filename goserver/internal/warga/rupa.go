@@ -2,6 +2,7 @@ package warga
 
 import (
 	"encoding/json"
+	"net/http"
 	"regexp"
 )
 
@@ -14,6 +15,10 @@ type Rupa struct {
 	WarnaCelana string `json:"warna_celana,omitempty"` // #rrggbb
 	Kacamata    string `json:"kacamata,omitempty"`     // ya | tidak
 	Alis        string `json:"alis,omitempty"`         // tipis | tebal
+	// Rumah (29 Nov 2026): cat dinding & atap rumah pemilik (#rrggbb, ""=bawaan).
+	// Diatur lewat POST /api/rumah-saya; dipertahankan saat rupa karakter diubah.
+	WarnaDinding string `json:"warna_dinding,omitempty"`
+	WarnaAtap    string `json:"warna_atap,omitempty"`
 }
 
 var (
@@ -57,4 +62,56 @@ func rupaDariPermintaan(data map[string]any) (simpan string, ada bool, ok bool) 
 		return "", true, true
 	}
 	return string(b), true, true
+}
+
+// pertahankanRumah menyalin warna rumah dari rupa lama ke rupa baru (JSON):
+// editor karakter tidak mengirim warna rumah, jadi jangan sampai terhapus.
+func pertahankanRumah(baru, lama string) string {
+	l := RupaDari(lama)
+	if l == nil || (l.WarnaDinding == "" && l.WarnaAtap == "") {
+		return baru
+	}
+	b := RupaDari(baru)
+	if b == nil {
+		b = &Rupa{}
+	}
+	b.WarnaDinding, b.WarnaAtap = l.WarnaDinding, l.WarnaAtap
+	j, _ := json.Marshal(b)
+	return string(j)
+}
+
+// RumahSaya menangani POST /api/rumah-saya (butuh sesi): mengecat rumah
+// sendiri. Body {warna_dinding, warna_atap}: "#rrggbb" atau "" (bawaan).
+func (h *Handler) RumahSaya(w http.ResponseWriter, r *http.Request) {
+	row := DariHeader(r.Context(), h.DB.Pool, r)
+	if row == nil {
+		galat(w, 401, "Belum masuk")
+		return
+	}
+	data := bacaJSON(r)
+	if data == nil {
+		galat(w, 400, "Data tidak valid")
+		return
+	}
+	dinding, _ := data["warna_dinding"].(string)
+	atap, _ := data["warna_atap"].(string)
+	if (dinding != "" && !hexRe.MatchString(dinding)) || (atap != "" && !hexRe.MatchString(atap)) {
+		galat(w, 400, "Warna tidak valid")
+		return
+	}
+	rp := RupaDari(row.Rupa)
+	if rp == nil {
+		rp = &Rupa{}
+	}
+	rp.WarnaDinding, rp.WarnaAtap = dinding, atap
+	j, _ := json.Marshal(rp)
+	simpan := string(j)
+	if simpan == "{}" {
+		simpan = ""
+	}
+	if _, err := h.DB.Pool.Exec(r.Context(), "UPDATE warga SET rupa=$1 WHERE id=$2", simpan, row.ID); err != nil {
+		galat(w, 500, "Kesalahan server")
+		return
+	}
+	tulisJSON(w, 200, map[string]any{"ok": true, "rupa": RupaDari(simpan)})
 }

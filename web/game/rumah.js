@@ -16,6 +16,34 @@ import { UKURAN_MALL_DALAM, bangunInteriorMall } from "./mallDalam.js";
 import { aksiTransportasi, setKaitNaik } from "./transportasi.js";
 import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, resetApartemen, setKaitApartemen } from "./apartemen.js";
 
+  /* CAT RUMAH (29 Nov 2026): rumah GLB digabung per material, jadi dinding
+     = material Flat{White,LightGrey,Cream,Sage} dan atap = Flat{Charcoal,
+     Terracotta,TerraDark}. Material dikloning per rumah (template berbagi
+     material) lalu diwarnai; lantai 2 / lis dibuat sedikit lebih gelap. */
+  const MAT_DINDING = { FlatWhite: 1, FlatCream: 1, FlatLightGrey: 0.9, FlatSage: 0.9 };
+  const MAT_ATAP = { FlatCharcoal: 1, FlatTerracotta: 1, FlatTerraDark: 0.82 };
+  export function catRumah(rumah, rupa) {
+    if (!rumah) return;
+    const ada = rupa && (rupa.warna_dinding || rupa.warna_atap);
+    if (!ada && !rumah.userData.matAsli) return; // belum pernah dicat: biarkan material bawaan
+    rupa = rupa || {};
+    const asli = rumah.userData.matAsli || (rumah.userData.matAsli = new Map());
+    rumah.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const m0 = asli.get(o) || o.material, nama = m0.name;
+      const fD = MAT_DINDING[nama], fA = MAT_ATAP[nama];
+      const hex = fD ? rupa.warna_dinding : fA ? rupa.warna_atap : null;
+      if (!hex) { if (asli.has(o)) o.material = m0; return; }
+      asli.set(o, m0);
+      if (o.material === m0) o.material = m0.clone();
+      o.material.color.set(hex).multiplyScalar(fD || fA);
+    });
+  }
+  /* Ganti cat rumah milik username (sesudah disimpan di Dompet -> Rumah). */
+  export function catUlangRumahWarga(username, rupa) {
+    for (const r of rumahKlik) if (r.userData.pemilik && r.userData.pemilik.username === username) { r.userData.pemilik.rupa = rupa; catRumah(r, rupa || {}); return r; }
+    return null;
+  }
   export function buatRumahDetail(dinding, atap, varian, cerobong) {
     const g = new THREE.Group();
     const TRIM = 0xfdf3d8, KAYU = 0x7a4a21, KAYU_T = 0x5c3618;
@@ -348,6 +376,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
       let rumah, labelY, labelBesar, hx, hz;
       if (tpl) {
         rumah = buatRumahGLB(tipe);
+        catRumah(rumah, w.rupa); // cat dinding & atap pilihan pemilik (Dompet -> Rumah)
         rumah.scale.setScalar(SKALA_RUMAH);
         labelY = tpl.tinggi + 0.18; labelBesar = 5 * 1.55 / SKALA_RUMAH; // label sprite ikut skala grup: samakan ukuran dunianya dengan label lama
         hx = tpl.lebar * SKALA_RUMAH / 2 + 0.3; hz = tpl.dalam * SKALA_RUMAH / 2 + 0.3;
@@ -356,7 +385,8 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
         const zonaW = zonaDariKolBar(bi % BLOK_KOLOM, Math.floor(bi / BLOK_KOLOM));
         const hslD = warnaDindingZonaHSL(zonaW, hashInt(nomorGlobal * 11 + 3), hashInt(nomorGlobal * 13 + 5));
         const warnaD = new THREE.Color(); warnaD.setHSL(hslD[0], hslD[1], hslD[2]);
-        const warnaA = new THREE.Color(warnaPemilik.get(w.blok + "," + w.kavling) || w.warna_baju || "#b5533c");
+        if (w.rupa && w.rupa.warna_dinding) warnaD.set(w.rupa.warna_dinding);
+        const warnaA = new THREE.Color((w.rupa && w.rupa.warna_atap) || warnaPemilik.get(w.blok + "," + w.kavling) || w.warna_baju || "#b5533c");
         const h2 = hashInt(nomorGlobal * 7 + 1); // varian atap sama seperti instans massal
         rumah = buatRumahDetail(warnaD.getHex(), warnaA.getHex(), h2 < 0.55 ? 0 : h2 < 0.85 ? 1 : 2, h2 < 0.85 && hashInt(nomorGlobal * 13 + 5) < 0.35);
         rumah.scale.setScalar(1.55); // sebanding dengan rumah instanced skala baru
