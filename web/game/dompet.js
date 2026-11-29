@@ -14,10 +14,10 @@ import { $ } from "./inti.js";
 import { sesi } from "./ui.js";
 import { KAIT_PERJALANAN } from "./transportasi.js";
 
-export const TARIF = { bus: 3500, kereta: 5000 };
+export const TARIF = { bus: 3500, kereta: 3000 };
 /* Nominal upah — SAMA dengan Upah di goserver/internal/dompet/dompet.go (mode tamu memakai ini). */
-export const UPAH = { kurir: 15000, kurir_cepat: 20000, sampah: 2500, bersih_bonus: 5000, kondektur: 3000, pemandu: 6000, pemandu_bonus: 6000 };
-const SALDO_AWAL = 50000;
+export const UPAH = { kurir: 5000, kurir_cepat: 6000, sampah: 500, bersih_bonus: 2000, kondektur: 1000, pemandu: 2000, pemandu_bonus: 2000 };
+const SALDO_AWAL = 25000;
 const RIWAYAT_MAKS = 30;
 
 const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -128,6 +128,11 @@ export async function pakaiBarang(b) {
   ada.jumlah--; d.tas = d.tas.filter((x) => x.jumlah > 0); simpan(); segarkanBilaTerbuka();
   return { barang: b, tas: d.tas };
 }
+/* Iuran gotong royong ke fasilitas (hanya warga bersesi; masuk Kas Pajak Warga). */
+export async function iuran(kunci, n) {
+  if (!modeServer()) { toast("Masuk pakai Kartu Warga Negara dulu untuk ikut iuran"); return null; }
+  try { const j = await aksiServer({ jenis: "iuran", kunci, n }); lapor("iuran", { kunci, n }); return j; } catch (e) { toast(e.message); return null; }
+}
 export function jumlahDiTas(id) { const x = dompet().tas.find((t) => t.barang === id); return x ? x.jumlah : 0; }
 
 /* ---------- toast ---------- */
@@ -155,11 +160,11 @@ KAIT_PERJALANAN.naik = ({ jenis, rute, asal }) => {
   const tarif = TARIF[jenis] || 0;
   if (modeServer()) {
     aksiServer({ jenis: "tap", kendaraan: jenis, asal })
-      .then((j) => toast("Tap Kartu Merdu ✓  " + rupiah(j.tarif) + " · sisa " + rupiah(j.saldo)))
+      .then((j) => toast("Tap Kartu Merdu berhasil · " + rupiah(j.tarif) + " · sisa " + rupiah(j.saldo)))
       .catch((e) => toast("Tap gagal: " + e.message));
   } else {
     ubahLokal(-tarif, "Tap " + (jenis === "bus" ? rute : "KRL Merdu") + " · " + asal);
-    toast("Tap Kartu Merdu ✓  " + rupiah(tarif) + " · sisa " + rupiah(dompet().saldo));
+    toast("Tap Kartu Merdu berhasil · " + rupiah(tarif) + " · sisa " + rupiah(dompet().saldo));
   }
   lapor("naik", { jenis, rute, asal });
 };
@@ -195,6 +200,7 @@ function gambarKartu(el) {
     '<div class="km-nomor">' + String(d.nomor).replace(/(\d{4})/g, "$1 ").trim() + '</div></div>';
   h += '<div class="dompet-ringkas"><div><b>' + d.perjalanan + '</b>perjalanan</div><div><b>' + (+d.km).toFixed(1).replace(".", ",") + '</b>km</div>' +
     '<div><b>' + rupiah(TARIF.bus).replace("Rp ", "") + '</b>tarif bus</div></div>';
+  h += '<div class="dompet-kosong">Tarif bus & KRL serta PPN 11% belanja masuk ke Kas Pajak Warga untuk pembangunan negara (lihat Menu → Pembangunan).</div>';
   if (!d.server) h += '<div class="dompet-kosong">Masuk pakai Kartu Warga Negara supaya saldo tersimpan di akunmu dan ikut ke HP lain.</div>';
   h += '<div class="dompet-judul">Riwayat perjalanan</div>';
   if (!d.riwayat.length) h += '<div class="dompet-kosong">Belum ada perjalanan. Naik bus di halte atau KRL di stasiun, lalu turun di tujuan.</div>';

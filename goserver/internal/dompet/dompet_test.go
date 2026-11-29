@@ -34,3 +34,11 @@ func TestKatalogUnik(t *testing.T) {
 		}
 	}
 }
+
+func TestPPNTermasukHarga(t *testing.T) {
+	for harga, ingin := range map[int64]int64{3_000: 297, 12_000: 1_189, 300_000: 29_730, 6_000_000: 594_595} {
+		if got := PPN(harga); got != ingin {
+			t.Errorf("PPN(%d) = %d, ingin %d", harga, got, ingin)
+		}
+	}
+}

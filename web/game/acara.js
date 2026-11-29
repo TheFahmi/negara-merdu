@@ -14,7 +14,7 @@ import { namaCuaca } from "./cuaca.js";
 
 const EPOH = Date.UTC(2026, 10, 1); // sama dengan jamBersama.js
 const blokTengah = (k, b) => { const s = sudutBlok(k, b); return { x: s.x + JALAN / 2, z: s.z + JALAN + 35 }; };
-const TEMPAT = {
+export const TEMPAT_ACARA = {
   panggung: { nama: "Panggung Rakyat, Plaza", x: PUSAT_X + 80, z: PUSAT_Z - 22 },
   plaza: { nama: "Plaza Istana", x: PUSAT_X + 30, z: PUSAT_Z + 30 },
   pasar: { nama: "Pasar Desa", ...blokTengah(28, 28) },
@@ -112,7 +112,7 @@ export function perbaruiAcara() {
   const st = statusAcara(), live = new Set();
   let api = null;
   for (const s of st) {
-    const T = TEMPAT[s.a.tempat], p = PAPAN.get(s.a.id);
+    const T = TEMPAT_ACARA[s.a.tempat], p = PAPAN.get(s.a.id);
     if (!s.live) { if (p) p.sp.visible = false; continue; }
     live.add(s.a.id);
     const pp = papan(s.a.id, s.a.nama); pp.sp.visible = true; pp.sp.position.set(T.x, 18, T.z);
@@ -131,7 +131,7 @@ let apiAktif = null;
 
 /* ---------- daftar di Menu ---------- */
 function pergi(id) {
-  const a = ACARA.find((x) => x.id === id), T = a && TEMPAT[a.tempat]; if (!T) return;
+  const a = ACARA.find((x) => x.id === id), T = a && TEMPAT_ACARA[a.tempat]; if (!T) return;
   if ((modeKamera === "orang" || modeKamera === "ketiga") && !sedangNaik()) { fp.x = T.x - 12; fp.z = T.z + 10; fp.y = 0; toast("Menuju " + T.nama); }
   else fokusKe(T.x, T.z, 90);
   $("#panel-menu").hidden = true;
@@ -141,7 +141,7 @@ function gambarDaftar() {
   $("#info-cuaca").textContent = "Cuaca sekarang: " + namaCuaca() + " · sama untuk semua warga";
   const st = statusAcara().slice(0, 5);
   el.innerHTML = st.map((s) => {
-    const T = TEMPAT[s.a.tempat];
+    const T = TEMPAT_ACARA[s.a.tempat];
     const ket = s.live ? "sampai " + jamTeks(s.a.selesai) + " WIB · " + T.nama : "mulai dalam " + fmtSisa(s.sisa) + " · " + jamTeks(s.a.mulai) + " WIB · " + T.nama;
     return '<div class="acara' + (s.live ? " berlangsung" : "") + '"><div><b>' + s.a.nama + "</b><small>" + ket + '</small></div><button type="button" data-pergi="' + s.a.id + '">Pergi</button></div>';
   }).join("");

@@ -29,13 +29,16 @@ import (
 )
 
 const (
-	SaldoAwal     = 50_000
-	BatasUpahHari = 300_000 // upah pekerjaan maksimum per warga per hari
+	// Skala ekonomi (29 Nov 2026, disepakati Diah): sebanding dengan Kas
+	// Negara IG (±Rp200rb/hari dari like Rp10rb & share Rp1jt; 12 fasilitas
+	// total Rp372jt). Warga yang main penuh ±Rp60rb/hari.
+	SaldoAwal     = 25_000
+	BatasUpahHari = 50_000 // upah pekerjaan maksimum per warga per hari
 	riwayatMaks   = 20
 )
 
 // Tarif kendaraan.
-var Tarif = map[string]int64{"bus": 3_500, "kereta": 5_000}
+var Tarif = map[string]int64{"bus": 3_500, "kereta": 3_000}
 
 // Upah: nominal & jeda minimum (detik) antar-klaim per jenis.
 type upahDef struct {
@@ -45,13 +48,13 @@ type upahDef struct {
 }
 
 var Upah = map[string]upahDef{
-	"kurir":         {15_000, 20, "Kurir · antar paket"},
-	"kurir_cepat":   {20_000, 20, "Kurir · antar paket (cepat)"},
-	"sampah":        {2_500, 1, "Kebersihan · kantong sampah"},
-	"bersih_bonus":  {5_000, 30, "Kebersihan · plaza bersih"},
-	"kondektur":     {3_000, 15, "Kondektur · layani penumpang"},
-	"pemandu":       {6_000, 20, "Pemandu · tiba di tujuan"},
-	"pemandu_bonus": {6_000, 60, "Pemandu · tur selesai"},
+	"kurir":         {5_000, 20, "Kurir · antar paket"},
+	"kurir_cepat":   {6_000, 20, "Kurir · antar paket (cepat)"},
+	"sampah":        {500, 1, "Kebersihan · kantong sampah"},
+	"bersih_bonus":  {2_000, 30, "Kebersihan · plaza bersih"},
+	"kondektur":     {1_000, 15, "Kondektur · layani penumpang"},
+	"pemandu":       {2_000, 20, "Pemandu · tiba di tujuan"},
+	"pemandu_bonus": {2_000, 60, "Pemandu · tur selesai"},
 }
 
 // MisiDaftar: URUTAN & id WAJIB sama dengan DAFTAR di web/game/misi.js
@@ -60,12 +63,12 @@ var MisiDaftar = []struct {
 	ID     string
 	Hadiah int64
 }{
-	{"bus2", 12_000}, {"krl1", 12_000}, {"hub", 15_000}, {"utara", 20_000}, {"pasar", 15_000},
-	{"jalan1", 10_000}, {"jalan3", 20_000}, {"jauh", 20_000}, {"mall", 10_000}, {"istana", 12_000},
-	{"tamu", 15_000}, {"acara", 25_000}, {"kerja", 10_000}, {"foto", 8_000}, {"sapa", 8_000},
+	{"bus2", 2_000}, {"krl1", 2_000}, {"hub", 3_000}, {"utara", 4_000}, {"pasar", 3_000},
+	{"jalan1", 2_000}, {"jalan3", 4_000}, {"jauh", 4_000}, {"mall", 2_000}, {"istana", 2_000},
+	{"tamu", 3_000}, {"acara", 5_000}, {"kerja", 3_000}, {"foto", 2_000}, {"sapa", 2_000},
 }
 
-const BonusMisi = 20_000
+const BonusMisi = 5_000
 
 var wib = time.FixedZone("WIB", 7*3600)
 
@@ -294,6 +297,7 @@ func potong(s string, n int) string {
 //	misi     {id}                                 -> klaim hadiah misi hari ini (+bonus 3/3)
 //	beli     {barang}                             -> belanja (lihat belanja.go)
 //	pakai    {barang}                             -> pakai/makan barang di tas
+//	iuran    {kunci, n}                           -> sumbang saldo ke fasilitas (Kas Pajak Warga)
 //
 // Balasan: {ok, saldo, pesan?, ...} atau galat 4xx berpesan untuk pemain.
 func (h *Handler) Aksi(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +334,7 @@ func (h *Handler) Aksi(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		nama := map[string]string{"bus": "Trans Merdu", "kereta": "KRL Merdu"}[k]
-		saldo, err := ubah(ctx, h.DB.Pool, wid, -tarif, "Tap "+nama+" · "+potong(strAmbil(data, "asal"), 40), "tarif")
+		saldo, err := h.tap(ctx, wid, tarif, "Tap "+nama+" · "+potong(strAmbil(data, "asal"), 40)) // tarif -> Kas Pajak Warga
 		if errors.Is(err, errSaldoKurang) {
 			galat(w, 402, "Saldo Kartu Merdu kurang")
 			return
@@ -364,6 +368,8 @@ func (h *Handler) Aksi(w http.ResponseWriter, r *http.Request) {
 		h.beli(w, r, wid, strAmbil(data, "barang"), balas)
 	case "pakai":
 		h.pakai(w, r, wid, strAmbil(data, "barang"), balas)
+	case "iuran":
+		h.iuran(w, r, wid, data, balas)
 	default:
 		galat(w, 400, "Aksi tidak dikenal")
 	}
@@ -401,7 +407,7 @@ func (h *Handler) upah(w http.ResponseWriter, r *http.Request, wid int64, data m
 		return
 	}
 	if hariIni+def.N > BatasUpahHari {
-		galat(w, 429, "Upah hari ini sudah mencapai batas Rp 300.000 — istirahat dulu, lanjut besok")
+		galat(w, 429, "Upah hari ini sudah mencapai batas Rp 50.000 — istirahat dulu, lanjut besok")
 		return
 	}
 	if !h.bolehUpah(wid, jenis, def.Jeda) {
@@ -463,3 +469,6 @@ func (h *Handler) klaimMisi(w http.ResponseWriter, r *http.Request, wid int64, i
 	}
 	balas(saldo, map[string]any{"n": hadiahMisi(id), "bonus": bonus})
 }
+
+// timeNow: titik tunggal jam (memudahkan uji).
+var timeNow = time.Now

@@ -8,17 +8,17 @@
    Tujuan ditandai tiang cahaya + panah; bar tugas di atas layar. */
 import { $, JALAN, PUSAT_X, PUSAT_Z, sudutBlok } from "./inti.js";
 import { scene } from "./bersama.js";
-import { bayarUpah, daftarTab, rupiah, segarkanBilaTerbuka, toast } from "./dompet.js";
+import { UPAH, bayarUpah, daftarTab, rupiah, segarkanBilaTerbuka, toast } from "./dompet.js";
 import { fp, modeKamera } from "./kamera.js";
 import { KAIT_PERJALANAN, sedangNaik, titikTransportasi } from "./transportasi.js";
 import { rumahKlik } from "./rumah.js";
 
 const pasar = (() => { const s = sudutBlok(28, 28); return { nama: "Pasar Desa", x: s.x + JALAN / 2, z: s.z + JALAN + 35 }; })();
 const PROFESI = {
-  kurir: { nama: "Kurir Pasar", desk: "Ambil paket di Pasar Desa lalu antar ke rumah warga. Rp 15.000 per antaran, +Rp 5.000 bila di bawah 3 menit." },
-  bersih: { nama: "Petugas Kebersihan", desk: "Pungut 6 kantong sampah di sekitar plaza. Rp 2.500 per kantong, +Rp 5.000 bila semua terkumpul." },
-  kondektur: { nama: "Kondektur Trans Merdu", desk: "Naik bus Trans Merdu dan layani penumpang: Rp 3.000 setiap bus tiba di halte (maks 10 halte per tugas)." },
-  pemandu: { nama: "Pemandu Wisata", desk: "Antar rombongan ke 3 tempat penting berurutan. Rp 6.000 per tempat, +Rp 6.000 di akhir tur." },
+  kurir: { nama: "Kurir Pasar", desk: "Ambil paket di Pasar Desa lalu antar ke rumah warga. Rp 5.000 per antaran, Rp 6.000 bila di bawah 3 menit." },
+  bersih: { nama: "Petugas Kebersihan", desk: "Pungut 6 kantong sampah di sekitar plaza. Rp 500 per kantong, +Rp 2.000 bila semua terkumpul." },
+  kondektur: { nama: "Kondektur Trans Merdu", desk: "Naik bus Trans Merdu dan layani penumpang: Rp 1.000 setiap bus tiba di halte (maks 10 halte per tugas)." },
+  pemandu: { nama: "Pemandu Wisata", desk: "Antar rombongan ke 3 tempat penting berurutan. Rp 2.000 per tempat, +Rp 2.000 di akhir tur." },
 };
 
 /* ---------- penanda tujuan ---------- */
@@ -98,7 +98,7 @@ setInterval(() => {
     if (dekat && jalanKaki() && dMin < 2.8) {
       scene.remove(dekat); SAMPAH.splice(SAMPAH.indexOf(dekat), 1); upah("sampah", "");
       if (!SAMPAH.length) { setTimeout(() => upah("bersih_bonus", ""), 2500); toast("Plaza bersih! Bonus segera masuk"); berhenti(true); segarkanBilaTerbuka(); return; }
-      toast("Sampah dipungut · +" + rupiah(2500));
+      toast("Sampah dipungut · +" + rupiah(UPAH.sampah));
     }
     if (SAMPAH.length) { let n = SAMPAH[0], m0 = Infinity; for (const m of SAMPAH) { const dd = Math.hypot(fp.x - m.position.x, fp.z - m.position.z); if (dd < m0) { m0 = dd; n = m; } } tandai(n.position); }
   } else if (P === "kondektur") {
@@ -109,7 +109,7 @@ setInterval(() => {
     if (jalanKaki() && d < 12) {
       tugas.n++; upah("pemandu", t.nama);
       if (tugas.n >= tugas.daftar.length) { setTimeout(() => upah("pemandu_bonus", ""), 1500); toast("Tur selesai! Bonus segera masuk"); berhenti(true); segarkanBilaTerbuka(); return; }
-      toast("Tiba di " + t.nama + " · +" + rupiah(6000)); tandai(tugas.daftar[tugas.n]);
+      toast("Tiba di " + t.nama + " · +" + rupiah(UPAH.pemandu)); tandai(tugas.daftar[tugas.n]);
     }
   }
 }, 200);

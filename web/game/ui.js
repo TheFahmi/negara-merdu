@@ -1,5 +1,6 @@
 /* Negara Merdu — modul game "ui" (pecahan app.js monolit, migrasi Next.js 22 Nov 2026).
    UI: wiring panel/menu, sesi + gerbang daftar/masuk, lengkapi profil, KTP, keluarga/KK, pemilu, dan panel pembangunan. */
+import { elemenIkon } from "./ikon.js";
 import { $, IK, posisiKavling, teksRTRW, wilayahLengkap } from "./inti.js";
 import { ambilData, perbaruiInfoWaktu, renderer, scene, setPilihanKualitas, setPilihanWaktu } from "./bersama.js";
 import { bangunKotaMassal } from "./kota.js";
@@ -1182,12 +1183,16 @@ import { buangGrup, perbaruiStatusChat, sambungUlangWS } from "./jaringan.js";
     }
     isi.appendChild(elemenBangun("p", "pembangunan-catatan",
       "Mau mengusulkan fasilitas berikutnya? Tulis usulmu di komentar postingan Instagram @negaramerdu."));
+    if (KAIT_PEMBANGUNAN.tambahan) KAIT_PEMBANGUNAN.tambahan(isi, d); // Kas Pajak Warga & iuran (kasWarga.js)
   }
+  /* Kait untuk modul lain menambah isi panel Pembangunan (tanpa impor melingkar). */
+  export const KAIT_PEMBANGUNAN = { tambahan: null };
   /* DUKUNGAN WARGA (29 Nov 2026): tiap warga bisa mendukung rencana
      pembangunan yang belum berdiri (sekali per fasilitas, bisa dibatalkan).
      Jumlah dukungan terlihat semua orang — sinyal untuk Pak Presiden. */
   function tombolDukung(f, d) {
-    const b = elemenBangun("button", "tombol-dukung" + (f.didukung ? " aktif" : ""), (f.didukung ? "♥ Didukung · " : "♡ Dukung · ") + formatAngkaID(f.dukungan || 0));
+    const b = elemenBangun("button", "tombol-dukung" + (f.didukung ? " aktif" : ""));
+    b.append(elemenIkon(f.didukung ? "hati_isi" : "hati", 14), document.createTextNode((f.didukung ? "Didukung · " : "Dukung · ") + formatAngkaID(f.dukungan || 0)));
     b.type = "button";
     b.addEventListener("click", async () => {
       if (!sesi.token) { b.textContent = "Masuk dulu untuk mendukung"; return; }

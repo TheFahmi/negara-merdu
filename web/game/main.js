@@ -34,6 +34,8 @@ import { perbaruiCuaca } from "./cuaca.js";
 import "./acara.js";
 import "./rumahSaya.js";
 import "./kerja.js";
+import "./belanja.js";
+import "./kasWarga.js";
 import "./foto.js";
 
   /* ================= ANIMASI ================= */

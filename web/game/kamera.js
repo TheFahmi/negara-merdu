@@ -285,9 +285,12 @@ import { waktuLalu } from "./main.js";
   /* Gerak pemain di tanah — dipakai bersama oleh 1st & 3rd Person: memajukan
      fp mengikuti yawBasis (fp.yaw di 1st, tp.yaw di 3rd) dengan tabrakan yang
      sama persis. Mengembalikan jarak tempuh nyata frame ini (untuk animasi). */
+  /* Pengali laju jalan: bonus makanan (sementara) & kendaraan pribadi. */
+  export const LAJU = { bonus: 1, bonusSampai: 0, kendaraan: 1 };
+  function kaliLaju() { return LAJU.kendaraan * (performance.now() < LAJU.bonusSampai ? LAJU.bonus : 1); }
   export function langkahPemain(dt, yawBasis) {
     const g = vektorGerak();
-    const cepat = (tombolKey.has("ShiftLeft") || tombolKey.has("ShiftRight")) ? 48 : 22;
+    const cepat = ((tombolKey.has("ShiftLeft") || tombolKey.has("ShiftRight")) ? 48 : 22) * kaliLaju();
     const fx = -Math.sin(yawBasis), fz = -Math.cos(yawBasis);
     const rx = Math.cos(yawBasis), rz = -Math.sin(yawBasis);
     const ox = fp.x, oz = fp.z;

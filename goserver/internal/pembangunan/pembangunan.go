@@ -309,3 +309,12 @@ func (h *Handler) Dukung(w http.ResponseWriter, r *http.Request) {
 	_ = h.DB.Pool.QueryRow(ctx, "SELECT COUNT(*) FROM dukungan_pembangunan WHERE kunci=$1", kunci).Scan(&n)
 	tulisJSON(w, 200, map[string]any{"ok": true, "kunci": kunci, "dukungan": n, "didukung": dukung})
 }
+
+// NamaFasilitas: nama fasilitas baku (bukan bangunan voting) untuk kunci.
+func NamaFasilitas(kunci string) (string, bool) {
+	f, ok := perKunci[kunci]
+	if !ok || f.Voting {
+		return "", false
+	}
+	return f.Nama, true
+}

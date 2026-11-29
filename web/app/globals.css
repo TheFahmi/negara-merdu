@@ -1111,3 +1111,37 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #foto-aksi #foto-bagikan { background: #2e9e5b; color: #fff; }
 #kilat-foto { position: fixed; inset: 0; background: #fff; z-index: 39; pointer-events: none; animation: kilat .35s ease-out forwards; }
 @keyframes kilat { from { opacity: .85; } to { opacity: 0; } }
+
+/* ---------- Warung & belanja (29 Nov 2026) ---------- */
+#tombol-belanja {
+  position: fixed; left: 50%; bottom: 210px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  border: 0; border-radius: 999px; background: #e8943a; color: #fff; font-weight: 800; font-size: 14px;
+  padding: 10px 16px; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+#tombol-belanja[hidden] { display: none; }
+#seg-dompet { flex-wrap: wrap; }
+#seg-dompet button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; }
+.toko-kat { font-size: 11.5px; font-weight: 800; color: #8a6d3b; text-transform: uppercase; letter-spacing: .4px; margin: 8px 0 2px; }
+.toko-baris { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-bottom: 1px solid #efe6cf; font-size: 13px; }
+.toko-baris > span:nth-child(2) { flex: 1; min-width: 0; }
+.toko-baris small { display: block; color: #8a9a8f; font-size: 11.5px; }
+.toko-ikon { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; background: #f6efdc; border-radius: 9px; }
+.toko-baris .dompet-tombol { padding: 6px 11px; }
+
+/* ---------- Ikon SVG buatan (ikon.js) ---------- */
+.ikon-svg { display: block; flex: none; }
+.ikon-bungkus { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
+.tombol-dukung { display: inline-flex; align-items: center; }
+.sudah-ambil { display: inline-flex; align-items: center; gap: 4px; color: #22713f; font-weight: 700; }
+
+/* ---------- Kas Pajak Warga (29 Nov 2026) ---------- */
+.kas-warga { background: linear-gradient(135deg, #fff4d6, #fbe7b4); border: 1px solid #ecd391; border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; }
+.kas-warga-judul { display: block; font-size: 12px; color: #8a6d3b; text-transform: uppercase; letter-spacing: .4px; }
+.kas-warga-total { font-size: 22px; font-weight: 800; color: #7a5410; margin: 2px 0; }
+.kas-warga-rinci { font-size: 12px; color: #6b5a3a; margin-top: 2px; }
+.tombol-iuran { margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #b07d1a; background: #fff; color: #8a5c0a; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pilih-iuran { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.pilih-iuran[hidden] { display: none; }
+.pilih-iuran button { border: 0; background: #b07d1a; color: #fff; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pilih-iuran button:disabled { opacity: .5; }

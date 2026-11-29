@@ -34,21 +34,21 @@ var Katalog = []Barang{
 	{"minyak", "Minyak Goreng 2 L", 18_000, "sembako", 20, false},
 	{"gula", "Gula 1 kg", 15_000, "sembako", 20, false},
 	// tiket acara
-	{"tiket_konser", "Tiket Konser Rakyat", 10_000, "tiket", 5, true},
-	{"tiket_layar", "Tiket Layar Tancap", 5_000, "tiket", 5, true},
+	{"tiket_konser", "Tiket Konser Rakyat", 5_000, "tiket", 5, true},
+	{"tiket_layar", "Tiket Layar Tancap", 3_000, "tiket", 5, true},
 	// perabot (Merdu Mall)
-	{"tanaman", "Tanaman Hias", 60_000, "perabot", 4, false},
-	{"lampu_hias", "Lampu Hias", 90_000, "perabot", 4, false},
-	{"karpet", "Karpet Motif", 120_000, "perabot", 2, false},
-	{"lukisan", "Lukisan Pemandangan", 150_000, "perabot", 4, false},
-	{"rak_buku", "Rak Buku", 220_000, "perabot", 2, false},
-	{"meja_makan", "Meja Makan", 300_000, "perabot", 1, false},
-	{"sofa", "Sofa Empuk", 450_000, "perabot", 2, false},
-	{"tv", "TV Layar Lebar", 600_000, "perabot", 1, false},
+	{"tanaman", "Tanaman Hias", 75_000, "perabot", 4, false},
+	{"lampu_hias", "Lampu Hias", 120_000, "perabot", 4, false},
+	{"karpet", "Karpet Motif", 200_000, "perabot", 2, false},
+	{"lukisan", "Lukisan Pemandangan", 250_000, "perabot", 4, false},
+	{"rak_buku", "Rak Buku", 350_000, "perabot", 2, false},
+	{"meja_makan", "Meja Makan", 500_000, "perabot", 1, false},
+	{"sofa", "Sofa Empuk", 900_000, "perabot", 2, false},
+	{"tv", "TV Layar Lebar", 1_500_000, "perabot", 1, false},
 	// kendaraan pribadi (dealer di Merdu Mall)
-	{"sepeda", "Sepeda Onthel", 150_000, "kendaraan", 1, false},
-	{"motor", "Motor Bebek", 900_000, "kendaraan", 1, false},
-	{"mobil", "Mobil Keluarga", 3_000_000, "kendaraan", 1, false},
+	{"sepeda", "Sepeda Onthel", 300_000, "kendaraan", 1, false},
+	{"motor", "Motor Bebek", 2_000_000, "kendaraan", 1, false},
+	{"mobil", "Mobil Keluarga", 6_000_000, "kendaraan", 1, false},
 }
 
 func cariBarang(id string) (Barang, bool) {
@@ -115,6 +115,10 @@ func (h *Handler) beli(w http.ResponseWriter, r *http.Request, wid int64, id str
 		galat(w, 402, "Saldo Kartu Merdu kurang untuk membeli "+b.Nama)
 		return
 	} else if err != nil {
+		galat(w, 500, "Kesalahan server")
+		return
+	}
+	if err := catatKas(ctx, tx, PPN(b.Harga), "ppn", "PPN · "+b.Nama, wid, ""); err != nil { // PPN 11% termasuk harga -> Kas Pajak Warga
 		galat(w, 500, "Kesalahan server")
 		return
 	}

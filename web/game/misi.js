@@ -6,28 +6,29 @@
    masuk ke saldo Kartu Merdu; bonus bila ketiganya selesai. */
 import { aturLencana, daftarTab, dengar, dompet, klaimMisi, lapor, rupiah, segarkanBilaTerbuka, simpan, toast } from "./dompet.js";
 import { msBersama } from "./jamBersama.js";
+import { ikon } from "./ikon.js";
 import { fp, modeKamera } from "./kamera.js";
 import { sedangNaik } from "./transportasi.js";
 
 const KM = (m) => (m / 1000).toFixed(1).replace(".", ",");
 const DAFTAR = [
-  { id: "bus2", judul: "Anak Trans Merdu", desk: "Naik bus Trans Merdu 2 kali.", target: 2, hadiah: 12000, cek: (j, d) => (j === "naik" && d.jenis === "bus" ? 1 : 0) },
-  { id: "krl1", judul: "Keliling Naik KRL", desk: "Naik KRL Merdu dari stasiun mana saja.", target: 1, hadiah: 12000, cek: (j, d) => (j === "naik" && d.jenis === "kereta" ? 1 : 0) },
-  { id: "hub", judul: "Transit di Hub", desk: "Turun di Hub Trans Merdu.", target: 1, hadiah: 15000, cek: (j, d) => (j === "turun" && /Hub/.test(d.tujuan) ? 1 : 0) },
-  { id: "utara", judul: "Main ke Utara", desk: "Naik KRL lalu turun di Stasiun Merdu Utara.", target: 1, hadiah: 20000, cek: (j, d) => (j === "turun" && d.tujuan === "Stasiun Merdu Utara" ? 1 : 0) },
-  { id: "pasar", judul: "Belanja ke Pasar", desk: "Turun di Halte Pasar.", target: 1, hadiah: 15000, cek: (j, d) => (j === "turun" && /Pasar/.test(d.tujuan) ? 1 : 0) },
-  { id: "jalan1", judul: "Jalan Santai", desk: "Jalan kaki 1 km keliling negara.", target: 1000, hadiah: 10000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
-  { id: "jalan3", judul: "Jalan Sehat", desk: "Jalan kaki 3 km.", target: 3000, hadiah: 20000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
-  { id: "jauh", judul: "Penjelajah Kota", desk: "Tempuh 5 km dengan bus atau KRL (boleh beberapa perjalanan).", target: 5000, hadiah: 20000, satuan: "m", cek: (j, d) => (j === "turun" ? d.jarak : 0) },
-  { id: "mall", judul: "Cuci Mata", desk: "Masuk ke Merdu Mall.", target: 1, hadiah: 10000, cek: (j, d) => (j === "masuk" && d.tempat === "mall" ? 1 : 0) },
-  { id: "istana", judul: "Sowan ke Istana", desk: "Berkunjung ke dalam Istana Negara.", target: 1, hadiah: 12000, cek: (j, d) => (j === "masuk" && d.tempat === "istana" ? 1 : 0) },
-  { id: "tamu", judul: "Silaturahmi", desk: "Bertamu ke rumah 2 warga.", target: 2, hadiah: 15000, cek: (j, d) => (j === "masuk" && d.tempat === "rumah" ? 1 : 0) },
-  { id: "acara", judul: "Warga Guyub", desk: "Datang ke acara kota yang sedang berlangsung (lihat Menu → Acara).", target: 1, hadiah: 25000, cek: (j) => (j === "acara" ? 1 : 0) },
-  { id: "kerja", judul: "Kerja Keras", desk: "Dapatkan Rp 20.000 dari pekerjaan (Dompet → Kerja).", target: 20000, hadiah: 10000, satuan: "rp", cek: (j, d) => (j === "kerja" ? d.n : 0) },
-  { id: "foto", judul: "Fotografer Kota", desk: "Ambil 3 foto Negara Merdu dengan tombol kamera di atas.", target: 3, hadiah: 8000, cek: (j) => (j === "foto" ? 1 : 0) },
-  { id: "sapa", judul: "Sapa Tetangga", desk: "Kirim pesan di chat (perlu masuk akun warga).", target: 1, hadiah: 8000, cek: (j) => (j === "chat" ? 1 : 0) },
+  { id: "bus2", judul: "Anak Trans Merdu", desk: "Naik bus Trans Merdu 2 kali.", target: 2, hadiah: 2000, cek: (j, d) => (j === "naik" && d.jenis === "bus" ? 1 : 0) },
+  { id: "krl1", judul: "Keliling Naik KRL", desk: "Naik KRL Merdu dari stasiun mana saja.", target: 1, hadiah: 2000, cek: (j, d) => (j === "naik" && d.jenis === "kereta" ? 1 : 0) },
+  { id: "hub", judul: "Transit di Hub", desk: "Turun di Hub Trans Merdu.", target: 1, hadiah: 3000, cek: (j, d) => (j === "turun" && /Hub/.test(d.tujuan) ? 1 : 0) },
+  { id: "utara", judul: "Main ke Utara", desk: "Naik KRL lalu turun di Stasiun Merdu Utara.", target: 1, hadiah: 4000, cek: (j, d) => (j === "turun" && d.tujuan === "Stasiun Merdu Utara" ? 1 : 0) },
+  { id: "pasar", judul: "Belanja ke Pasar", desk: "Turun di Halte Pasar.", target: 1, hadiah: 3000, cek: (j, d) => (j === "turun" && /Pasar/.test(d.tujuan) ? 1 : 0) },
+  { id: "jalan1", judul: "Jalan Santai", desk: "Jalan kaki 1 km keliling negara.", target: 1000, hadiah: 2000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
+  { id: "jalan3", judul: "Jalan Sehat", desk: "Jalan kaki 3 km.", target: 3000, hadiah: 4000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
+  { id: "jauh", judul: "Penjelajah Kota", desk: "Tempuh 5 km dengan bus atau KRL (boleh beberapa perjalanan).", target: 5000, hadiah: 4000, satuan: "m", cek: (j, d) => (j === "turun" ? d.jarak : 0) },
+  { id: "mall", judul: "Cuci Mata", desk: "Masuk ke Merdu Mall.", target: 1, hadiah: 2000, cek: (j, d) => (j === "masuk" && d.tempat === "mall" ? 1 : 0) },
+  { id: "istana", judul: "Sowan ke Istana", desk: "Berkunjung ke dalam Istana Negara.", target: 1, hadiah: 2000, cek: (j, d) => (j === "masuk" && d.tempat === "istana" ? 1 : 0) },
+  { id: "tamu", judul: "Silaturahmi", desk: "Bertamu ke rumah 2 warga.", target: 2, hadiah: 3000, cek: (j, d) => (j === "masuk" && d.tempat === "rumah" ? 1 : 0) },
+  { id: "acara", judul: "Warga Guyub", desk: "Datang ke acara kota yang sedang berlangsung (lihat Menu → Acara).", target: 1, hadiah: 5000, cek: (j) => (j === "acara" ? 1 : 0) },
+  { id: "kerja", judul: "Kerja Keras", desk: "Dapatkan Rp 10.000 dari pekerjaan (Dompet → Kerja).", target: 10000, hadiah: 3000, satuan: "rp", cek: (j, d) => (j === "kerja" ? d.n : 0) },
+  { id: "foto", judul: "Fotografer Kota", desk: "Ambil 3 foto Negara Merdu dengan tombol kamera di atas.", target: 3, hadiah: 2000, cek: (j) => (j === "foto" ? 1 : 0) },
+  { id: "sapa", judul: "Sapa Tetangga", desk: "Kirim pesan di chat (perlu masuk akun warga).", target: 1, hadiah: 2000, cek: (j) => (j === "chat" ? 1 : 0) },
 ];
-const BONUS = 20000;
+const BONUS = 5000;
 
 /* Tanggal WIB hari ini, "YYYY-MM-DD". */
 function hariIni() { const d = dompet(); return (d.server && d.tglServer) || new Date(msBersama() + 7 * 3600e3).toISOString().slice(0, 10); }
@@ -102,9 +103,9 @@ daftarTab("misi", (el) => {
     const teksN = m.satuan === "m" ? KM(x.n) + " / " + KM(m.target) + " km" : m.satuan === "rp" ? rupiah(x.n) + " / " + rupiah(m.target) : x.n + " / " + m.target;
     h += '<div class="misi' + (sel ? " selesai" : "") + '"><b>' + m.judul + '</b><p>' + m.desk + '</p><div class="bar"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></div>' +
       '<div class="misi-kaki"><span>' + teksN + ' · hadiah ' + rupiah(m.hadiah) + '</span>' +
-      (x.ambil ? "<span>Sudah diambil ✓</span>" : sel ? '<button class="dompet-tombol" data-ambil="' + m.id + '">Ambil hadiah</button>' : "<span></span>") + "</div></div>";
+      (x.ambil ? '<span class="sudah-ambil">' + ikon("centang", 14) + " Sudah diambil</span>" : sel ? '<button class="dompet-tombol" data-ambil="' + m.id + '">Ambil hadiah</button>' : "<span></span>") + "</div></div>";
   }
-  h += '<div class="dompet-kosong">Selesaikan ketiganya untuk bonus ' + rupiah(BONUS) + (k.bonus ? " · bonus sudah diterima ✓" : "") + '. Misi sama untuk semua warga hari ini.</div>';
+  h += '<div class="dompet-kosong">Selesaikan ketiganya untuk bonus ' + rupiah(BONUS) + (k.bonus ? " · bonus sudah diterima" : "") + '. Misi sama untuk semua warga hari ini.</div>';
   el.innerHTML = h;
   el.querySelectorAll("[data-ambil]").forEach((b) => b.addEventListener("click", () => ambil(b.dataset.ambil)));
 });
