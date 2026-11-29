@@ -787,12 +787,13 @@ export function bangunTransportasi() {
     for (const sx of [-2.3, 2.3]) h.add(kotak(0.12, 2.8, 0.12, 0xb8bcc2, sx, 1.4, -0.9));
     h.add(kotak(4, 0.12, 0.6, 0xa9743f, 0, 0.6, -0.5));
     if (nama) { const pp = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.5), new THREE.MeshBasicMaterial({ map: teksturPapanNama(nama, sub || "Trans Merdu") })); pp.position.set(0, 3.15, 0.95); h.add(pp); }
+    const papan = buatPapanTiba(1.5, 0.75); papan.grup.position.set(-1.35, 2.25, 0.15); h.add(papan.grup); // layar kedatangan (dua muka)
     const hx = p.x - nx * 4.6, hz = p.z - nz * 4.6, hy = tinggiBus(hx, hz) - 0.02;
     h.position.set(hx, hy, hz);
     h.rotation.y = Math.atan2(p.hx, p.hz) - Math.PI / 2; // dinding belakang menjauhi jalan
     grup.add(h);
     const tx = p.hx / l, tz = p.hz / l; // arah sepanjang trotoar
-    const entri = { halte: true, tunggu: { h: [] }, normal: { x: -nx, z: -nz }, y: hy, pusat: { x: hx + nx * 0.6, z: hz + nz * 0.6, yaw: Math.atan2(nx, nz) }, tangen: { x: tx, z: tz }, rute: r };
+    const entri = { papan, halte: true, tunggu: { h: [] }, normal: { x: -nx, z: -nz }, y: hy, pusat: { x: hx + nx * 0.6, z: hz + nz * 0.6, yaw: Math.atan2(nx, nz) }, tangen: { x: tx, z: tz }, rute: r };
     HALTE_SEMUA.push(entri);
     for (let i = 0; i < 2; i++) tambahTunggu(entri, { x: hx + nx * 0.6 + (i - 0.5) * 1.4 * nz, z: hz + nz * 0.6 - (i - 0.5) * 1.4 * nx, y: hy + 0.02, yaw: Math.atan2(nx, nz) }, "h");
     r.halte.push({ s: sh, pos: { x: p.x - nx * 3.3, z: p.z - nz * 3.3, yaw: Math.atan2(-p.hx, -p.hz) }, entri });
@@ -918,17 +919,107 @@ function simBus(r) {
   return T;
 }
 function bangunJadwal() {
+  for (const st of STASIUN) { // papan kedatangan di pintu stasiun (sprite: selalu menghadap kamera)
+    const p = buatPapanTiba(1, 0.5), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: p.tex }));
+    sp.scale.set(3.2, 1.6, 1); sp.position.set(st.pintu.x + 4.5, 2.4, st.pintu.z + 3); grupPenumpang.add(sp); st.papan = p;
+    const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.65, 8), new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.5, metalness: 0.4 }));
+    tiang.position.set(st.pintu.x + 4.5, 0.8, st.pintu.z + 3); grupPenumpang.add(tiang);
+  }
   for (const J of [JALUR_A, JALUR_B]) {
     const daftar = kereta.filter((k) => k.J === J); if (!daftar.length) continue;
-    const T = simKrl(J, daftar[0].stop); JADWAL_KRL.set(J, T);
+    const T = simKrl(J, daftar[0].stop); JADWAL_KRL.set(J, T); indeksTiba(T);
     geserMerata(T, daftar.length, J === JALUR_B ? T.L * 0.5 / daftar.length : 0).forEach((g, i) => { daftar[i].geser = g; daftar[i].T = T; });
   }
   RUTE.forEach((r, ri) => {
     const daftar = bus.filter((b) => b.r === ri); if (!daftar.length || !r.halte.length) return;
-    const T = simBus(r); JADWAL_BUS[ri] = T;
+    const T = simBus(r); JADWAL_BUS[ri] = T; indeksTiba(T);
     geserMerata(T, daftar.length).forEach((g, i) => { daftar[i].geser = g; daftar[i].T = T; });
   });
 }
+/* ================= PAPAN KEDATANGAN (29 Nov 2026) =================
+   Jadwal bus & KRL kini pasti dan sama di semua layar, jadi waktu tiba
+   berikutnya di tiap halte/peron bisa dihitung tepat dari tabel jadwal:
+   layar LED di setiap halte, papan di pintu stasiun, dan teks di chip aksi. */
+function indeksTiba(T) { // langkah tabel saat kendaraan TIBA di tiap pemberhentian
+  const m = new Map();
+  for (let k = 0; k < T.n; k++) {
+    const b = T.b[k], lalu = T.b[(k - 1 + T.n) % T.n];
+    if (b >= 0 && b !== lalu) { if (!m.has(b)) m.set(b, []); m.get(b).push(k); }
+  }
+  T.tiba = m;
+}
+/* Detik sampai kendaraan (tabel T, geser g) tiba di pemberhentian b; 0 bila sedang berhenti di sana. */
+function sisaTiba(T, g, t, b) {
+  const idx = modulo(Math.floor((t + g) / DT_J - T.n0), T.n);
+  if (T.b[idx] === b) return 0;
+  const daftar = T.tiba && T.tiba.get(b); if (!daftar) return Infinity;
+  let min = Infinity;
+  for (const k of daftar) { const d = modulo(k - idx, T.n); if (d < min) min = d; }
+  return min * DT_J;
+}
+/* Dua kedatangan terdekat untuk satu koridor di satu halte / satu arah KRL di satu stasiun. */
+function duaTiba(armada, b, t) {
+  const w = armada.filter((o) => o.T).map((o) => sisaTiba(o.T, o.geser, t, b)).sort((x, y) => x - y);
+  return [w[0], w[1]];
+}
+export function fmtTiba(d) {
+  if (!(d < Infinity)) return "—";
+  if (d < 1) return "berhenti";
+  const m = Math.floor(d / 60), s = Math.floor(d % 60);
+  return m ? m + ":" + String(s).padStart(2, "0") : s + " dtk";
+}
+function buatPapanTiba(w, h) {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
+  const tex = new THREE.CanvasTexture(cv);
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  const grup = new THREE.Group();
+  const bingkai = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.6 }));
+  grup.add(bingkai);
+  for (const sisi of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.z = sisi * 0.035; if (sisi < 0) m.rotation.y = Math.PI; grup.add(m); }
+  return { cv, tex, grup, kunci: "" };
+}
+function gambarPapan(p, judul, baris) {
+  const kunci = judul + baris.join("|"); if (kunci === p.kunci) return; p.kunci = kunci;
+  const c = p.cv.getContext("2d");
+  c.fillStyle = "#0b0f14"; c.fillRect(0, 0, 256, 128);
+  c.fillStyle = "#ffb020"; c.font = "bold 24px system-ui, sans-serif"; c.textBaseline = "middle"; c.textAlign = "left";
+  c.fillText(judul, 10, 20, 236);
+  c.font = "bold 22px ui-monospace, monospace";
+  baris.forEach((b, i) => { c.fillStyle = i === 0 ? "#7dff9a" : "#d8e2ea"; c.fillText(b, 10, 56 + i * 32, 236); });
+  p.tex.needsUpdate = true;
+}
+let tPapan = -1;
+const _cam = new THREE.Vector3();
+function perbaruiPapanTiba(t, dt) {
+  if (Math.abs(t - tPapan) < 0.5) return; tPapan = t; // 2x/detik jam bersama (dt dibatasi 0,05 -> jangan dipakai di FPS rendah)
+  camera.getWorldPosition(_cam);
+  for (const r of RUTE) r.halte.forEach((h, i) => {
+    const e = h.entri; if (!e.papan || Math.hypot(e.pusat.x - _cam.x, e.pusat.z - _cam.z) > 90) return;
+    const [a, b] = duaTiba(bus.filter((o) => RUTE[o.r] === r), i, t);
+    gambarPapan(e.papan, r.nama, [(a < 1 ? "Bus di halte" : "Tiba   " + fmtTiba(a)), "Berikut " + fmtTiba(b)]);
+  });
+  STASIUN.forEach((st, i) => {
+    if (!st.papan || Math.hypot(st.pintu.x - _cam.x, st.pintu.z - _cam.z) > 140) return;
+    const arah = (J) => fmtTiba(duaTiba(kereta.filter((k) => k.J === J), i, t)[0]);
+    gambarPapan(st.papan, "KRL · " + st.nama.replace("Stasiun ", ""), ["Arah A " + arah(JALUR_A), "Arah B " + arah(JALUR_B)]);
+  });
+}
+/* Teks chip aksi saat pemain di dekat halte / pintu stasiun. */
+function infoHalte(fp, t) {
+  for (const r of RUTE) for (let i = 0; i < r.halte.length; i++) {
+    const e = r.halte[i].entri;
+    if (Math.hypot(fp.x - e.pusat.x, fp.z - e.pusat.z) > 7) continue;
+    const [a, b] = duaTiba(bus.filter((o) => RUTE[o.r] === r), i, t);
+    return r.nama + " · tiba " + fmtTiba(a) + " · berikut " + fmtTiba(b);
+  }
+  return null;
+}
+function infoStasiun(i, t) {
+  const arah = (J) => fmtTiba(duaTiba(kereta.filter((k) => k.J === J), i, t)[0]);
+  return "arah A " + arah(JALUR_A) + " · arah B " + arah(JALUR_B);
+}
+let tTerakhir = 0;
+
 /* Langkah NPC naik/turun yang belum selesai saat kendaraan berangkat: tuntaskan seketika. */
 function tuntaskan(v) {
   for (let putar = 0; putar < 6; putar++) {
@@ -1039,6 +1130,7 @@ export function perbaruiTransportasi(t, dt) {
     terapkanSway(b.g, p.x, tinggiBus(p.x, p.z) + (gB.naik || 0), p.z, yawB, gB.pitch, gB.rollTampil || 0, 0.8, b.g.userData.sasis);
   }
   perbaruiGerbangBus(dt, bus.map((b) => b.g.position));
+  perbaruiPapanTiba(t, dt); tTerakhir = t;
   perbaruiPenumpang(dt);
 }
 
@@ -1266,14 +1358,17 @@ export function aksiTransportasi(fp) {
         if (Math.hypot(fp.x - d.x, fp.z - d.z) < 3.2) return { teks: "Pintu KRL terbuka", tombol: "Naik KRL", aksi: () => { naik("kereta", k); NAIK.lx = lx - ci * 14.2; } };
       }
     }
-    return { teks: "Peron stasiun · tunggu KRL berhenti", tombol: null };
+    let iSt = 0, dSt = Infinity; STASIUN.forEach((st, i) => { const d = Math.hypot(fp.x - st.x, fp.z - st.z); if (d < dSt) { dSt = d; iSt = i; } });
+    return { teks: "Peron · KRL " + infoStasiun(iSt, tTerakhir), tombol: null };
   }
+  const ih = infoHalte(fp, tTerakhir);
+  if (ih) return { teks: "Halte · " + ih, tombol: null };
   for (let i = 0; i < STASIUN.length; i++) {
     const ps = STASIUN[i].pintu;
     if (Math.hypot(fp.x - ps.x, fp.z - ps.z) < 10) {
       const k = kereta.find((t) => t.berhenti > 0 && t.stasiunKini === i);
       if (k) return { teks: "KRL berhenti di peron " + STASIUN[i].nama, tombol: "Naik KRL", aksi: () => naik("kereta", k) };
-      return { teks: STASIUN[i].nama + " · menunggu KRL datang…", tombol: null };
+      return { teks: STASIUN[i].nama + " · KRL " + infoStasiun(i, tTerakhir), tombol: null };
     }
   }
   return null;
