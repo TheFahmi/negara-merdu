@@ -49,7 +49,7 @@ export const MARKUP = `<canvas id="kanvas"></canvas>
     <div id="panel-dompet" hidden>
       <div class="pm-judul"><b>Dompet Warga</b><button id="tombol-tutup-dompet" type="button" aria-label="Tutup">✕</button></div>
       <div class="seg" id="seg-dompet">
-        <button type="button" data-tab="kartu" class="aktif">Kartu Merdu</button>
+        <button type="button" data-tab="kartu" class="aktif">Kartu</button>
         <button type="button" data-tab="misi">Misi</button>
         <button type="button" data-tab="kerja">Kerja</button>
         <button type="button" data-tab="rumah">Rumah</button>

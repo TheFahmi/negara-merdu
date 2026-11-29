@@ -27,6 +27,7 @@ import (
 
 	"pinarak/internal/chat"
 	"pinarak/internal/db"
+	"pinarak/internal/dompet"
 	"pinarak/internal/keluarga"
 	"pinarak/internal/pembangunan"
 	"pinarak/internal/pemilu"
@@ -206,6 +207,7 @@ func main() {
 	}
 	pemiluH := &pemilu.Handler{DB: store, AdminToken: konf.AdminToken, MinWarga: konf.MinWarga}
 	pembH := &pembangunan.Handler{DB: store, AdminToken: konf.AdminToken}
+	dompetH := &dompet.Handler{DB: store}
 	statis := sajiStatis(konf.DirPublik)
 
 	akar := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -229,6 +231,12 @@ func main() {
 				return
 			case "/api/statistik":
 				wargaH.Statistik(w, r)
+				return
+			case "/api/dompet":
+				dompetH.Ambil(w, r)
+				return
+			case "/api/katalog":
+				dompet.KatalogHandler(w, r)
 				return
 			case "/api/waktu": // jam server untuk sinkron kendaraan & lampu lalu lintas
 				w.Header().Set("Content-Type", "application/json")
@@ -268,6 +276,8 @@ func main() {
 				wargaH.RumahSaya(w, r)
 			case "/api/pembangunan/dukung":
 				pembH.Dukung(w, r)
+			case "/api/dompet/aksi":
+				dompetH.Aksi(w, r)
 			case "/api/logout":
 				wargaH.Logout(w, r)
 			case "/api/pemilu/calon":

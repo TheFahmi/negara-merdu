@@ -4,7 +4,8 @@
    jadi bisa saling bantu/obrolkan. Progres dari kejadian dompet.lapor()
    (naik/turun kendaraan, masuk bangunan, chat) dan jalan kaki. Hadiah
    masuk ke saldo Kartu Merdu; bonus bila ketiganya selesai. */
-import { aturLencana, daftarTab, dengar, dompet, lapor, rupiah, segarkanBilaTerbuka, simpan, toast, ubahSaldo } from "./dompet.js";
+import { aturLencana, daftarTab, dengar, dompet, klaimMisi, lapor, rupiah, segarkanBilaTerbuka, simpan, toast } from "./dompet.js";
+import { msBersama } from "./jamBersama.js";
 import { fp, modeKamera } from "./kamera.js";
 import { sedangNaik } from "./transportasi.js";
 
@@ -29,7 +30,7 @@ const DAFTAR = [
 const BONUS = 20000;
 
 /* Tanggal WIB hari ini, "YYYY-MM-DD". */
-function hariIni() { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
+function hariIni() { const d = dompet(); return (d.server && d.tglServer) || new Date(msBersama() + 7 * 3600e3).toISOString().slice(0, 10); }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /* 3 misi hari ini: deterministik dari tanggal (sama untuk semua warga). */
 function misiHari(tgl) {
@@ -38,12 +39,17 @@ function misiHari(tgl) {
   while (hasil.length < 3) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const i = h % pool.length; hasil.push(pool.splice(i, 1)[0]); }
   return hasil;
 }
+/* Keadaan misi hari ini. Mode server: daftar & status klaim dari server
+   (dihitung ulang di sana dengan algoritma yang sama); kemajuan di perangkat. */
 function keadaan() {
   const d = dompet(), tgl = hariIni();
-  if (!d.misi || d.misi.tgl !== tgl) {
-    d.misi = { tgl, daftar: misiHari(tgl).map((id) => ({ id, n: 0, ambil: false })), bonus: false };
+  const ids = d.server && d.misiHari && d.misiHari.length ? d.misiHari : misiHari(tgl);
+  if (!d.misi || d.misi.tgl !== tgl || d.misi.daftar.map((x) => x.id).join() !== ids.join()) {
+    const lama = d.misi && d.misi.tgl === tgl ? d.misi.daftar : [];
+    d.misi = { tgl, daftar: ids.map((id) => ({ id, n: (lama.find((x) => x.id === id) || {}).n || 0, ambil: false })), bonus: false };
     simpan();
   }
+  if (d.server && d.klaim) { for (const x of d.misi.daftar) x.ambil = d.klaim.includes(x.id); d.misi.bonus = d.klaim.includes("bonus"); }
   return d.misi;
 }
 const def = (id) => DAFTAR.find((m) => m.id === id);
@@ -69,13 +75,21 @@ setInterval(() => {
   if (akumulasi >= 20) { const m = akumulasi; akumulasi = 0; lapor("jalan", { m }); }
 }, 500);
 
-function ambil(id) {
+let sedangKlaim = false;
+async function ambil(id) {
   const k = keadaan(), x = k.daftar.find((y) => y.id === id), m = def(id);
-  if (!x || x.ambil || x.n < m.target) return;
-  x.ambil = true; ubahSaldo(m.hadiah, "Hadiah misi: " + m.judul);
-  if (!k.bonus && k.daftar.every((y) => y.ambil)) { k.bonus = true; ubahSaldo(BONUS, "Bonus 3 misi harian"); toast("Semua misi hari ini selesai! Bonus " + rupiah(BONUS)); }
+  if (!x || x.ambil || x.n < m.target || sedangKlaim) return;
+  sedangKlaim = true;
+  const bonusLokal = !k.bonus && k.daftar.every((y) => y.ambil || y === x) ? BONUS : 0;
+  const hasil = await klaimMisi(id, m.hadiah, m.judul, bonusLokal);
+  sedangKlaim = false;
+  if (hasil) {
+    x.ambil = true; toast("Hadiah " + rupiah(hasil.n) + " masuk ke Kartu Merdu");
+    if (hasil.bonus) { k.bonus = true; toast("Semua misi hari ini selesai! Bonus " + rupiah(BONUS)); }
+  }
   simpan(); perbaruiLencana(); segarkanBilaTerbuka();
 }
+dengar((j) => { if (j === "dompet-dimuat") perbaruiLencana(); });
 function sisaHari() {
   const kini = Date.now() + 7 * 3600e3, besok = Math.ceil(kini / 86400e3) * 86400e3, d = (besok - kini) / 1000;
   return Math.floor(d / 3600) + " jam " + Math.floor((d % 3600) / 60) + " mnt";

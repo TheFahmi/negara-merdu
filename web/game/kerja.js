@@ -8,7 +8,7 @@
    Tujuan ditandai tiang cahaya + panah; bar tugas di atas layar. */
 import { $, JALAN, PUSAT_X, PUSAT_Z, sudutBlok } from "./inti.js";
 import { scene } from "./bersama.js";
-import { daftarTab, dompet, lapor, rupiah, segarkanBilaTerbuka, simpan, toast, ubahSaldo } from "./dompet.js";
+import { bayarUpah, daftarTab, rupiah, segarkanBilaTerbuka, toast } from "./dompet.js";
 import { fp, modeKamera } from "./kamera.js";
 import { KAIT_PERJALANAN, sedangNaik, titikTransportasi } from "./transportasi.js";
 import { rumahKlik } from "./rumah.js";
@@ -43,7 +43,6 @@ function rumahAcak() {
 function mulai(id) {
   berhenti(true);
   tugas.profesi = id; tugas.mulai = performance.now(); tugas.n = 0;
-  const d = dompet(); d.kerja = id; simpan();
   if (id === "kurir") { tugas.tahap = "ambil"; tandai(pasar); }
   else if (id === "bersih") {
     tugas.tahap = "pungut";
@@ -65,14 +64,14 @@ function mulai(id) {
 function berhenti(diam) {
   for (const m of SAMPAH) scene.remove(m); SAMPAH.length = 0;
   tugas.profesi = null; tugas.tahap = null; tandai(null); bar(null);
-  const d = dompet(); if (d.kerja) { d.kerja = null; simpan(); }
   if (!diam) { toast("Selesai bekerja"); segarkanBilaTerbuka(); }
 }
-function upah(n, ket) { ubahSaldo(n, ket); lapor("kerja", { n }); }
+/* upah: nominal ditentukan dompet (server bila masuk akun); jenis = kunci UPAH */
+function upah(jenis, ket) { return bayarUpah(jenis, ket); }
 
 KAIT_PERJALANAN.tiba = ({ jenis, nama }) => {
   if (tugas.profesi !== "kondektur" || jenis !== "bus") return;
-  tugas.n++; upah(3000, "Kondektur · " + nama); toast("Penumpang dilayani di " + nama + " · +" + rupiah(3000));
+  tugas.n++; upah("kondektur", nama).then((n) => { if (n) toast("Penumpang dilayani di " + nama + " · +" + rupiah(n)); });
   if (tugas.n >= 10) { toast("Tugas kondektur selesai (10 halte)"); berhenti(true); segarkanBilaTerbuka(); }
 };
 
@@ -88,7 +87,7 @@ setInterval(() => {
       if (tugas.tahap === "ambil") { tugas.tahap = "antar"; tugas.mulai = performance.now(); tandai(rumahAcak()); toast("Paket diambil — antar ke " + tugas.tujuan.nama); }
       else {
         const cepat = (performance.now() - tugas.mulai) / 1000 < 180;
-        upah(15000 + (cepat ? 5000 : 0), "Kurir · antar ke " + t.nama); toast("Paket sampai!" + (cepat ? " Bonus cepat +" + rupiah(5000) : "") + " Ambil paket berikutnya di pasar");
+        upah(cepat ? "kurir_cepat" : "kurir", "ke " + t.nama).then((n) => { if (n) toast("Paket sampai! +" + rupiah(n) + (cepat ? " (bonus cepat)" : "") + " · ambil paket berikutnya di pasar"); });
         tugas.tahap = "ambil"; tandai(pasar);
       }
     }
@@ -97,8 +96,8 @@ setInterval(() => {
     let dekat = null, dMin = Infinity;
     for (const m of SAMPAH) { const dd = Math.hypot(fp.x - m.position.x, fp.z - m.position.z); if (dd < dMin) { dMin = dd; dekat = m; } }
     if (dekat && jalanKaki() && dMin < 2.8) {
-      scene.remove(dekat); SAMPAH.splice(SAMPAH.indexOf(dekat), 1); upah(2500, "Kebersihan · kantong sampah");
-      if (!SAMPAH.length) { upah(5000, "Kebersihan · plaza bersih"); toast("Plaza bersih! Bonus " + rupiah(5000)); berhenti(true); segarkanBilaTerbuka(); return; }
+      scene.remove(dekat); SAMPAH.splice(SAMPAH.indexOf(dekat), 1); upah("sampah", "");
+      if (!SAMPAH.length) { setTimeout(() => upah("bersih_bonus", ""), 2500); toast("Plaza bersih! Bonus segera masuk"); berhenti(true); segarkanBilaTerbuka(); return; }
       toast("Sampah dipungut · +" + rupiah(2500));
     }
     if (SAMPAH.length) { let n = SAMPAH[0], m0 = Infinity; for (const m of SAMPAH) { const dd = Math.hypot(fp.x - m.position.x, fp.z - m.position.z); if (dd < m0) { m0 = dd; n = m; } } tandai(n.position); }
@@ -108,8 +107,8 @@ setInterval(() => {
   } else if (P === "pemandu") {
     bar("Tur " + (tugas.n + 1) + "/" + tugas.daftar.length + " · menuju " + t.nama + " · " + jarak);
     if (jalanKaki() && d < 12) {
-      tugas.n++; upah(6000, "Pemandu · " + t.nama);
-      if (tugas.n >= tugas.daftar.length) { upah(6000, "Pemandu · tur selesai"); toast("Tur selesai! Bonus " + rupiah(6000)); berhenti(true); segarkanBilaTerbuka(); return; }
+      tugas.n++; upah("pemandu", t.nama);
+      if (tugas.n >= tugas.daftar.length) { setTimeout(() => upah("pemandu_bonus", ""), 1500); toast("Tur selesai! Bonus segera masuk"); berhenti(true); segarkanBilaTerbuka(); return; }
       toast("Tiba di " + t.nama + " · +" + rupiah(6000)); tandai(tugas.daftar[tugas.n]);
     }
   }

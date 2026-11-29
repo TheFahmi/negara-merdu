@@ -54,3 +54,5 @@ export function tBersama() {
   return (jamLokalMs() + selisihMs - EPOH_DUNIA) / 1000;
 }
 export function jamSudahSinkron() { return sudahSinkron; }
+/** Milidetik epoch (Date.now versi jam server). */
+export function msBersama() { return jamLokalMs() + selisihMs; }
