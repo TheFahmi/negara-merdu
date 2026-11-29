@@ -7,6 +7,7 @@ import { diInterior, interiorKonteks } from "./rumah.js";
 import { dr, fp, modeKamera, target, tp } from "./kamera.js";
 import { sesi } from "./ui.js";
 import { kodeNaik, tempatPenumpang } from "./transportasi.js";
+import { lapor } from "./dompet.js";
 
   /* ================= MULTIPLAYER + CHAT BALAI DESA =================
      WebSocket ke /ws (token sesi di query). Warga login tampil sebagai
@@ -384,7 +385,7 @@ import { kodeNaik, tempatPenumpang } from "./transportasi.js";
     if (!sesi.saya) { tampilCatatanChat("Masuk dulu pakai Kartu Warga Negara untuk ikut chat."); return; }
     if (ws && ws.readyState === 1) {
       const keKendaraan = modeRuang === "kendaraan" && ruangSaya();
-      try { ws.send(JSON.stringify(keKendaraan ? { jenis: "chat", isi, ruang: true } : { jenis: "chat", isi })); inp.value = ""; return; }
+      try { ws.send(JSON.stringify(keKendaraan ? { jenis: "chat", isi, ruang: true } : { jenis: "chat", isi })); inp.value = ""; lapor("chat", { ruang: !!keKendaraan }); return; }
       catch (err) { /* send gagal di soket yang mengaku OPEN: antrekan di bawah */ }
     }
     /* Terputus: pesan TIDAK dibuang — masuk antrean dan dikirim otomatis

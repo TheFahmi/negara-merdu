@@ -1,0 +1,94 @@
+/* Negara Merdu — modul "misi" (29 Nov 2026).
+   MISI HARIAN WARGA: tiap hari (tanggal WIB) 3 misi dipilih dari daftar
+   secara deterministik — semua warga mendapat misi yang SAMA hari itu,
+   jadi bisa saling bantu/obrolkan. Progres dari kejadian dompet.lapor()
+   (naik/turun kendaraan, masuk bangunan, chat) dan jalan kaki. Hadiah
+   masuk ke saldo Kartu Merdu; bonus bila ketiganya selesai. */
+import { aturLencana, daftarTab, dengar, dompet, lapor, rupiah, segarkanBilaTerbuka, simpan, toast, ubahSaldo } from "./dompet.js";
+import { fp, modeKamera } from "./kamera.js";
+import { sedangNaik } from "./transportasi.js";
+
+const KM = (m) => (m / 1000).toFixed(1).replace(".", ",");
+const DAFTAR = [
+  { id: "bus2", judul: "Anak Trans Merdu", desk: "Naik bus Trans Merdu 2 kali.", target: 2, hadiah: 12000, cek: (j, d) => (j === "naik" && d.jenis === "bus" ? 1 : 0) },
+  { id: "krl1", judul: "Keliling Naik KRL", desk: "Naik KRL Merdu dari stasiun mana saja.", target: 1, hadiah: 12000, cek: (j, d) => (j === "naik" && d.jenis === "kereta" ? 1 : 0) },
+  { id: "hub", judul: "Transit di Hub", desk: "Turun di Hub Trans Merdu.", target: 1, hadiah: 15000, cek: (j, d) => (j === "turun" && /Hub/.test(d.tujuan) ? 1 : 0) },
+  { id: "utara", judul: "Main ke Utara", desk: "Naik KRL lalu turun di Stasiun Merdu Utara.", target: 1, hadiah: 20000, cek: (j, d) => (j === "turun" && d.tujuan === "Stasiun Merdu Utara" ? 1 : 0) },
+  { id: "pasar", judul: "Belanja ke Pasar", desk: "Turun di Halte Pasar.", target: 1, hadiah: 15000, cek: (j, d) => (j === "turun" && /Pasar/.test(d.tujuan) ? 1 : 0) },
+  { id: "jalan1", judul: "Jalan Santai", desk: "Jalan kaki 1 km keliling negara.", target: 1000, hadiah: 10000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
+  { id: "jalan3", judul: "Jalan Sehat", desk: "Jalan kaki 3 km.", target: 3000, hadiah: 20000, satuan: "m", cek: (j, d) => (j === "jalan" ? d.m : 0) },
+  { id: "jauh", judul: "Penjelajah Kota", desk: "Tempuh 5 km dengan bus atau KRL (boleh beberapa perjalanan).", target: 5000, hadiah: 20000, satuan: "m", cek: (j, d) => (j === "turun" ? d.jarak : 0) },
+  { id: "mall", judul: "Cuci Mata", desk: "Masuk ke Merdu Mall.", target: 1, hadiah: 10000, cek: (j, d) => (j === "masuk" && d.tempat === "mall" ? 1 : 0) },
+  { id: "istana", judul: "Sowan ke Istana", desk: "Berkunjung ke dalam Istana Negara.", target: 1, hadiah: 12000, cek: (j, d) => (j === "masuk" && d.tempat === "istana" ? 1 : 0) },
+  { id: "tamu", judul: "Silaturahmi", desk: "Bertamu ke rumah 2 warga.", target: 2, hadiah: 15000, cek: (j, d) => (j === "masuk" && d.tempat === "rumah" ? 1 : 0) },
+  { id: "sapa", judul: "Sapa Tetangga", desk: "Kirim pesan di chat (perlu masuk akun warga).", target: 1, hadiah: 8000, cek: (j) => (j === "chat" ? 1 : 0) },
+];
+const BONUS = 20000;
+
+/* Tanggal WIB hari ini, "YYYY-MM-DD". */
+function hariIni() { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+/* 3 misi hari ini: deterministik dari tanggal (sama untuk semua warga). */
+function misiHari(tgl) {
+  const pool = DAFTAR.map((m) => m.id), hasil = [];
+  let h = hashStr("merdu" + tgl);
+  while (hasil.length < 3) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const i = h % pool.length; hasil.push(pool.splice(i, 1)[0]); }
+  return hasil;
+}
+function keadaan() {
+  const d = dompet(), tgl = hariIni();
+  if (!d.misi || d.misi.tgl !== tgl) {
+    d.misi = { tgl, daftar: misiHari(tgl).map((id) => ({ id, n: 0, ambil: false })), bonus: false };
+    simpan();
+  }
+  return d.misi;
+}
+const def = (id) => DAFTAR.find((m) => m.id === id);
+function perbaruiLencana() { const k = keadaan(); aturLencana(k.daftar.some((x) => x.n >= def(x.id).target && !x.ambil)); }
+
+dengar((jenis, d) => {
+  const k = keadaan(); let berubah = false;
+  for (const x of k.daftar) {
+    const m = def(x.id); if (!m || x.n >= m.target) continue;
+    const tambah = m.cek(jenis, d); if (!tambah) continue;
+    x.n = Math.min(m.target, x.n + tambah); berubah = true;
+    if (x.n >= m.target) toast("Misi selesai: " + m.judul + " · ambil hadiah " + rupiah(m.hadiah) + " di Dompet");
+  }
+  if (berubah) { simpan(); perbaruiLencana(); segarkanBilaTerbuka(); }
+});
+
+/* jalan kaki: jarak fp di mode 1st/3rd Person, bukan saat menumpang */
+let lalu = null, akumulasi = 0;
+setInterval(() => {
+  if ((modeKamera !== "orang" && modeKamera !== "ketiga") || sedangNaik()) { lalu = null; return; }
+  if (lalu) { const d = Math.hypot(fp.x - lalu.x, fp.z - lalu.z); if (d < 15) akumulasi += d; }
+  lalu = { x: fp.x, z: fp.z };
+  if (akumulasi >= 20) { const m = akumulasi; akumulasi = 0; lapor("jalan", { m }); }
+}, 500);
+
+function ambil(id) {
+  const k = keadaan(), x = k.daftar.find((y) => y.id === id), m = def(id);
+  if (!x || x.ambil || x.n < m.target) return;
+  x.ambil = true; ubahSaldo(m.hadiah, "Hadiah misi: " + m.judul);
+  if (!k.bonus && k.daftar.every((y) => y.ambil)) { k.bonus = true; ubahSaldo(BONUS, "Bonus 3 misi harian"); toast("Semua misi hari ini selesai! Bonus " + rupiah(BONUS)); }
+  simpan(); perbaruiLencana(); segarkanBilaTerbuka();
+}
+function sisaHari() {
+  const kini = Date.now() + 7 * 3600e3, besok = Math.ceil(kini / 86400e3) * 86400e3, d = (besok - kini) / 1000;
+  return Math.floor(d / 3600) + " jam " + Math.floor((d % 3600) / 60) + " mnt";
+}
+daftarTab("misi", (el) => {
+  const k = keadaan();
+  let h = '<div class="dompet-judul">Misi hari ini · ganti dalam ' + sisaHari() + '</div>';
+  for (const x of k.daftar) {
+    const m = def(x.id), sel = x.n >= m.target, pr = Math.min(1, x.n / m.target);
+    const teksN = m.satuan === "m" ? KM(x.n) + " / " + KM(m.target) + " km" : x.n + " / " + m.target;
+    h += '<div class="misi' + (sel ? " selesai" : "") + '"><b>' + m.judul + '</b><p>' + m.desk + '</p><div class="bar"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></div>' +
+      '<div class="misi-kaki"><span>' + teksN + ' · hadiah ' + rupiah(m.hadiah) + '</span>' +
+      (x.ambil ? "<span>Sudah diambil ✓</span>" : sel ? '<button class="dompet-tombol" data-ambil="' + m.id + '">Ambil hadiah</button>' : "<span></span>") + "</div></div>";
+  }
+  h += '<div class="dompet-kosong">Selesaikan ketiganya untuk bonus ' + rupiah(BONUS) + (k.bonus ? " · bonus sudah diterima ✓" : "") + '. Misi sama untuk semua warga hari ini.</div>';
+  el.innerHTML = h;
+  el.querySelectorAll("[data-ambil]").forEach((b) => b.addEventListener("click", () => ambil(b.dataset.ambil)));
+});
+perbaruiLencana();

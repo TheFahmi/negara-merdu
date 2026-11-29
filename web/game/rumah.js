@@ -8,6 +8,7 @@ import { FASILITAS_NAMA } from "./fasilitas.js";
 import { buatKarakter, buatLabel } from "./karakter.js";
 import { PETUNJUK, aturMode, fp, modeKamera, posisiDepanRumah } from "./kamera.js";
 import { buangGrup, kirimPosisi, temanSeKendaraan } from "./jaringan.js";
+import { lapor } from "./dompet.js";
 import { perbaruiMinimapTampil } from "./peta.js";
 import { UKURAN_ISTANA_DALAM, bangunInteriorIstana } from "./istanaDalam.js";
 import { PINTU_MALL, TAPAK_BARU } from "./fasilitasBaru.js";
@@ -843,6 +844,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
     scene.add(g);
   }
   export function masukInterior(w, rumahGrup) {
+    lapor("masuk", { tempat: "rumah", pemilik: w && w.username });
     if (diInterior || !w) return;
     let pintu, hadap;
     if (rumahGrup) { // rumah detail Distrik Pusat
@@ -876,6 +878,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
   export function pintuIstanaDunia() { return { x: PINTU_ISTANA.x + PUSAT_X, z: PINTU_ISTANA.z + PUSAT_Z }; }
   /* Merdu Mall: pola sama dengan istana — aula interior di lokasi INT. */
   export function masukMall() {
+    lapor("masuk", { tempat: "mall" });
     if (diInterior || !PINTU_MALL.length) return;
     const p = PINTU_MALL[0];
     interiorKonteks = { pemilik: { username: "mall" }, jenis: "mall", pintuX: p.x, pintuZ: p.z + 1.5, yawPintu: 0, modeSebelum: modeKamera };
@@ -898,6 +901,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
     kirimPosisi(true);
   }
   export function masukIstana() {
+    lapor("masuk", { tempat: "istana" });
     if (diInterior) return;
     const p = pintuIstanaDunia();
     const pintu = { x: p.x, z: p.z + 3.5 }; // keluar: berdiri di tangga, menghadap istana
@@ -939,6 +943,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
     petunjuk(t) { $("#petunjuk-teks").textContent = t; $("#petunjuk").hidden = false; },
   });
   export function masukApartemen(p) { // p = {x, z, data} titik pintu lobi di dunia
+    lapor("masuk", { tempat: "apartemen" });
     if (diInterior) return;
     interiorKonteks = { pemilik: { username: p.data.nama }, jenis: "apartemen", pintuX: p.x, pintuZ: p.z + 2,
       yawPintu: 0, modeSebelum: modeKamera };
