@@ -4,7 +4,7 @@ import { LAMPU_TAMAN, M, MAT_JENDELA, buatTeksturProsedural, kotak, scene } from
 import { SKALA_KARAKTER, PLAZA_D, PLAZA_W, POS_KADES, PUSAT_X, PUSAT_Z, SKALA_ISTANA, Z_ISTANA, hashInt } from "./inti.js";
 import { bangkuTaman, teksturBenderaMerdu } from "./fasilitas.js";
 import { bangunPagarPlaza } from "./plazaPagar.js";
-import { buatIstanaNegaraGLB } from "./aset3d.js";
+import { buatIstanaNegaraGLB, buatPlazaGLB } from "./aset3d.js";
 import { bangunPlazaRamai } from "./plazaRamai.js";
 import { buatKarakter, buatLabel } from "./karakter.js";
 import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js";
@@ -54,6 +54,32 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
       minX: r.minX * SKALA_ISTANA, maxX: r.maxX * SKALA_ISTANA,
       minZ: Z_ISTANA + (r.minZ + 34) * SKALA_ISTANA, maxZ: Z_ISTANA + (r.maxZ + 34) * SKALA_ISTANA });
     const rintanganPusat = (r) => rintangan.push({ minX: r.minX + PUSAT_X, maxX: r.maxX + PUSAT_X, minZ: r.minZ + PUSAT_Z, maxZ: r.maxZ + PUSAT_Z });
+    /* PLAZA GLB (next45): model Blender box-modeling (aset3d.js
+       buatPlazaGLB, 19.458 segitiga, 1.100 mesh) menggantikan lapisan
+       STATIS plaza prosedural: slab paving, jalur utama, air mancur
+       besar, tugu, taman, lampu, bangku, pohon pot, papan raksasa &
+       papan rencana. Koordinat file = koordinat lokal pusat PERSIS
+       (asal di pusat plaza, puncak slab y 0,325 vs prosedural 0,32 —
+       selisih 5 mm, di bawah ambang visual; konstanta berdiri yang ada
+       (basis dekorasi & NPC 0,3, Y0 plazaRamai 0,32) tidak berubah) ->
+       klon ditaruh di titik asal grup tanpa rotasi/skala. Elemen yang
+       digambar ulang GLB di bawah hanya dibangun bila GLB GAGAL dimuat
+       (plazaDariGLB false): builder prosedural = cadangan otomatis.
+       Lapisan hidup plazaRamai & plazaPagar TIDAK disentuh. */
+    const glbPlaza = buatPlazaGLB();
+    const plazaDariGLB = !!glbPlaza;
+    if (glbPlaza) {
+      glbPlaza.name = "PlazaGLB";
+      pusat.add(glbPlaza);
+      /* Tabrakan khusus GLB (tidak ada padanannya di titik ini pada
+         versi prosedural): air mancur besar (0,22) r ±9,4 & tugu
+         matahari (0,42,5) r ±3,2. Jalur pejalan NPC plaza (persegi
+         x ±88, z 16..40) dan titik ngobrol NPC tidak melintasi
+         keduanya; ring pad air mancur (r 9,4..13) tetap bisa diinjak. */
+      rintanganPusat({ minX: -9.4, maxX: 9.4, minZ: 12.6, maxZ: 31.4 });   // air mancur besar GLB
+      rintanganPusat({ minX: -3.2, maxX: 3.2, minZ: 39.3, maxZ: 45.7 });   // tugu matahari GLB
+    }
+    if (!plazaDariGLB) {
     // AUDIT Z-FIGHTING: pusat y 0,15 -> 0,17 supaya wajah bawah plaza (dulu persis y=0,
     // koplanar dengan plane tanah) kini menggantung 0,02 di atasnya; puncak 0,32.
     const plaza = kotak(PLAZA_W, 0.3, PLAZA_D, 0xffffff, 0, 0.17, 0); plaza.castShadow = false; pusat.add(plaza); // diperluas 208x104 -> 260x130 (istana lebih lega)
@@ -65,6 +91,7 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     texPlaza.wrapS = texPlaza.wrapT = THREE.RepeatWrapping;
     texPlaza.repeat.set(PLAZA_W / 8, PLAZA_D / 8); texPlaza.anisotropy = 4;
     plaza.material.map = texPlaza; plaza.material.needsUpdate = true;
+    }
     /* ================= ISTANA NEGARA MEWAH (?v=24) =================
        Gedung kantor Pak Presiden dibangun ulang total: badan bertingkat
        beratap hijau tua + menara kubah berpuncak emas, portico 6 kolom
@@ -403,6 +430,8 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     kades.scale.setScalar(SKALA_KARAKTER); kades.position.set(POS_KADES.x, istanaDariGLB ? 0.36 : 0.34 * SKALA_ISTANA, POS_KADES.z); pusat.add(kades); animasiKades = kades; // berdiri di pelataran, di kaki tangga istana (tinggi pelataran GLB 0,36; prosedural 0,34 x skala)
     const lk = buatLabel("Pak Presiden", 4.4); lk.position.set(POS_KADES.x, 3.5, POS_KADES.z); pusat.add(lk);
     // tugu — palet diseragamkan dengan balai: badan krem 0xfdf3d8 + sabuk terakota 0xb5533c
+    // (next45: digambar ulang GLB sebagai tugu matahari di sumbu (0,42,5) — prosedural hanya cadangan)
+    if (!plazaDariGLB) {
     const tugu = new THREE.Group();
     const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.4, 5.4, 4), M(0xfdf3d8));
     tb.position.y = 2.7; tb.castShadow = true; tugu.add(tb);
@@ -411,7 +440,9 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     const bola = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), M(0xf2b13d, 0.5));
     bola.position.y = 6.1; tugu.add(bola); tugu.position.set(-30, 0.3, 8); pusat.add(tugu);
     rintanganPusat({ minX: -31.6, maxX: -28.4, minZ: 6.4, maxZ: 9.6 }); // tugu
-    // papan raksasa
+    }
+    // papan raksasa (next45: versi GLB di titik & hadap yang sama — rintangan berlaku untuk keduanya)
+    if (!plazaDariGLB) {
     const pg = new THREE.Group();
     pg.add(kotak(0.5, 6, 0.5, 0x7a4a21, -5.4, 3, 0));
     pg.add(kotak(0.5, 6, 0.5, 0x7a4a21, 5.4, 3, 0));
@@ -421,8 +452,12 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     board.position.y = 7.4; board.castShadow = true; pg.add(board);
     pg.position.set(34, 0, 26); pg.rotation.y = Math.PI + 0.45;
     pusat.add(pg);
+    }
     rintanganPusat({ minX: 26.5, maxX: 41.5, minZ: 18.5, maxZ: 33.5 }); // papan raksasa (perkiraan, papan miring)
     // papan RENCANA PEMBANGUNAN — cermin papan raksasa di sisi barat plaza
+    // (next45: versi GLB di titik & hadap yang sama, tapi teksturnya STATIS —
+    // gambarPapanRencana() tetap dipanggil untuk jalur cadangan prosedural)
+    if (!plazaDariGLB) {
     const pr = new THREE.Group();
     pr.add(kotak(0.5, 7.6, 0.5, 0x7a4a21, -6.2, 3.8, 0));
     pr.add(kotak(0.5, 7.6, 0.5, 0x7a4a21, 6.2, 3.8, 0));
@@ -433,10 +468,11 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     panelRencana.position.y = 3.9; panelRencana.castShadow = true; pr.add(panelRencana);
     pr.position.set(-34, 0, 26); pr.rotation.y = Math.PI - 0.45;
     pusat.add(pr);
+    }
     rintanganPusat({ minX: -41.5, maxX: -26.5, minZ: 18.5, maxZ: 33.5 }); // papan rencana (perkiraan, papan miring)
     gambarPapanRencana();
-    // pohon plaza
-    for (const [x, z] of [[-95, -45], [95, -45], [-95, 45], [95, 45], [-60, 45], [60, 45], [-60, -45], [60, -45]]) {
+    // pohon plaza (next45: digambar ulang GLB di dalam petak taman — prosedural hanya cadangan)
+    if (!plazaDariGLB) for (const [x, z] of [[-95, -45], [95, -45], [-95, 45], [95, 45], [-60, 45], [60, 45], [-60, -45], [60, -45]]) {
       const pohon = new THREE.Group();
       const batang = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.55, 2.6, 6), M(0x8a5a30));
       batang.position.y = 1.3; pohon.add(batang);
@@ -448,11 +484,15 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
        plaza (berpasangan ±x), menghadap pita tengah tempat warga berjalan.
        Paletnya keluarga balai (kayu + terakota). Tanpa rintangan baru —
        perlakuan sama seperti pohon plaza: dekorasi tidak ditabrak. */
+    // (next45: bangku BANGKU_PLAZA & pohon pot digambar ulang GLB di posisi yang sama persis —
+    // NPC duduk tetap selaras; prosedural hanya cadangan)
+    if (!plazaDariGLB) {
     for (const bx of [-24, 24]) {
       const b1 = bangkuTaman(bx, 28, Math.PI); b1.position.y = 0.3; pusat.add(b1); // menghadap balai (-z)
       const b2 = bangkuTaman(bx, 2, 0); b2.position.y = 0.3; pusat.add(b2);        // menghadap jalur (+z)
     }
     for (const [px, pz] of [[-52, 28], [52, 28], [-52, 2], [52, 2]]) pohonPot(px, pz, pusat);
+    }
     bangunPlazaRamai(pusat, rintanganPusat); // panggung, air mancur menari, taman bunga, kaki lima, umbul-umbul (plazaRamai.js)
     bangunPagarPlaza(pusat, rintanganPusat); // pagar keliling + busway merah + gerbang bus otomatis (plazaPagar.js) // (±10,-20) dilepas: kini di dalam pelataran istana
   }
