@@ -4,6 +4,7 @@ import { LAMPU_TAMAN, M, MAT_JENDELA, buatTeksturProsedural, kotak, scene } from
 import { SKALA_KARAKTER, PLAZA_D, PLAZA_W, POS_KADES, PUSAT_X, PUSAT_Z, SKALA_ISTANA, Z_ISTANA, hashInt } from "./inti.js";
 import { bangkuTaman, teksturBenderaMerdu } from "./fasilitas.js";
 import { bangunPagarPlaza } from "./plazaPagar.js";
+import { buatIstanaNegaraGLB } from "./aset3d.js";
 import { bangunPlazaRamai } from "./plazaRamai.js";
 import { buatKarakter, buatLabel } from "./karakter.js";
 import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js";
@@ -79,6 +80,36 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
        waktu); kepala lampu taman memakai LAMPU_TAMAN (digerakkan
        kepalaLampu). Tanpa PointLight baru. */
     const g = new THREE.Group();
+    /* ISTANA GLB (next44): model Blender box-modeling (aset3d.js
+       buatIstanaNegaraGLB, tapak 69,6x69,6 m) menggantikan builder
+       prosedural di bawah. Tapak GLB dipusatkan di titik tengah tapak
+       istana lama (lokal pusat (0, -34,2)); file menghadap -z sedangkan
+       istana lama menghadap +z grup -> klon diputar 180 derajat. Bila
+       GLB gagal dimuat (null), blok prosedural lama di bawah berjalan
+       persis seperti sebelumnya (cadangan otomatis). */
+    const glbIstana = buatIstanaNegaraGLB();
+    let istanaDariGLB = false;
+    if (glbIstana) {
+      glbIstana.rotation.y = Math.PI;
+      g.add(glbIstana);
+      g.position.set(0, 0, -34.2); pusat.add(g); istanaKlik.push(g);
+      /* Tapak tabrakan istana GLB (koordinat lokal pusat, dari geometri
+         file sesudah rotasi): podium+badan+portico+sayap satu AABB —
+         tangga (z -32,2..-26,7) & pelataran tetap bisa diinjak, titik
+         PINTU_ISTANA (z -31,73) tetap di luar AABB seperti sebelumnya;
+         air mancur kembar terpisah; pagar keliling tapak dengan celah
+         gerbang selatan |x| < 5,0. */
+      rintanganPusat({ minX: -29.9, maxX: 29.9, minZ: -53.2, maxZ: -32.7 });   // podium + badan + portico + sayap
+      rintanganPusat({ minX: -16.8, maxX: -9.2, minZ: -22.0, maxZ: -14.4 });   // air mancur barat
+      rintanganPusat({ minX: 9.2, maxX: 16.8, minZ: -22.0, maxZ: -14.4 });     // air mancur timur
+      rintanganPusat({ minX: -34.8, maxX: -5.0, minZ: -0.4, maxZ: 0.0 });      // pagar selatan, barat gerbang
+      rintanganPusat({ minX: 5.0, maxX: 34.8, minZ: -0.4, maxZ: 0.0 });        // pagar selatan, timur gerbang
+      rintanganPusat({ minX: -34.8, maxX: 34.8, minZ: -68.4, maxZ: -68.0 });   // pagar utara
+      rintanganPusat({ minX: -34.2, maxX: -33.8, minZ: -68.2, maxZ: -0.2 });   // pagar barat
+      rintanganPusat({ minX: 33.8, maxX: 34.2, minZ: -68.2, maxZ: -0.2 });     // pagar timur
+      istanaDariGLB = true;
+    }
+    if (!istanaDariGLB) {
     const matEmas = new THREE.MeshStandardMaterial({ color: 0xe0aa3e, roughness: 0.28, metalness: 0.72, flatShading: false });
     const matEmasT = new THREE.MeshStandardMaterial({ color: 0xf5c249, roughness: 0.22, metalness: 0.78, flatShading: false });
     const matKrem = new THREE.MeshStandardMaterial({ color: 0xfdf3d8, roughness: 0.86, metalness: 0.02 });
@@ -367,8 +398,9 @@ import { gambarPapanRencana, papanTex, rencanaTex, rintangan } from "./rumah.js"
     rintanganIstana({ minX: 4.2, maxX: 28.2, minZ: -3.7, maxZ: -3.1 });      // pagar selatan, timur gerbang
     rintanganIstana({ minX: -28.2, maxX: -27.6, minZ: -29.4, maxZ: -3.1 });  // pagar barat
     rintanganIstana({ minX: 27.6, maxX: 28.2, minZ: -29.4, maxZ: -3.1 });    // pagar timur
+    }
     const kades = buatKarakter({ baju: "#6e4525", kulit: "#f1c27d", topi: "peci" });
-    kades.scale.setScalar(SKALA_KARAKTER); kades.position.set(POS_KADES.x, 0.34 * SKALA_ISTANA, POS_KADES.z); pusat.add(kades); animasiKades = kades; // berdiri di pelataran, di kaki tangga istana
+    kades.scale.setScalar(SKALA_KARAKTER); kades.position.set(POS_KADES.x, istanaDariGLB ? 0.36 : 0.34 * SKALA_ISTANA, POS_KADES.z); pusat.add(kades); animasiKades = kades; // berdiri di pelataran, di kaki tangga istana (tinggi pelataran GLB 0,36; prosedural 0,34 x skala)
     const lk = buatLabel("Pak Presiden", 4.4); lk.position.set(POS_KADES.x, 3.5, POS_KADES.z); pusat.add(lk);
     // tugu — palet diseragamkan dengan balai: badan krem 0xfdf3d8 + sabuk terakota 0xb5533c
     const tugu = new THREE.Group();
