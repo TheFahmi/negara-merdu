@@ -4,6 +4,7 @@ import { MODEL_BARU } from "./fasilitasBaru.js";
 import { APARTEMEN_BLOK, GEDUNG_KACA_BLOK, FASILITAS_BLOK, JALAN, KOTA_D, KOTA_W, PITCH, TAMAN, hashInt, sudutBlok } from "./inti.js";
 import { LAMPU_TAMAN, M, REG_TEX, TEX_ATAP, TEX_KILAU, buatKanvasSawah, buatTeksturProsedural, dataPembangunan, gabungGeometri, geometriAtapPelana, meshPelana, kotak, scene, tambahKilau } from "./bersama.js";
 import { TAPAK_FASILITAS, rintanganFasilitas } from "./rumah.js";
+import { buatTokoPancingGLB } from "./aset3d.js";
 
   export const FASILITAS_NAMA = {
     taman: "Taman Desa", lapangan: "Lapangan Bola", perpustakaan: "Perpustakaan Desa",
@@ -455,7 +456,9 @@ import { TAPAK_FASILITAS, rintanganFasilitas } from "./rumah.js";
        Episode 2–3, usulan @drennvanzz_. Blok 1882, tepat di timur Blok
        1881 (cluster warga); menghadap UTARA (-z, ke jalan): papan nama,
        etalase joran, dan kursi pancing semua di sisi utara. Kolam
-       pancing (?v=36) di sisi TIMUR blok yang sama, sebelah toko. */
+       pancing (?v=36) di sisi TIMUR blok yang sama, sebelah toko.
+       next43: fungsi ini kini CADANGAN — bangunLahanPembangunan memakai
+       model GLB Blender (aset3d.js buatTokoPancingGLB) bila termuat. */
     toko_pancing(g) {
       g.add(kotak(34, 0.14, 26, 0xd9c58f, 0, 0.07, 2));    // alas tanah z -11..15
       g.add(kotak(14, 4.6, 8, 0xf3e9d2, 0, 2.44, 10));     // gedung z 6..14
@@ -688,7 +691,12 @@ import { TAPAK_FASILITAS, rintanganFasilitas } from "./rumah.js";
         const g = new THREE.Group();
         g.position.set(c.x, 0.245, c.z);
         g.userData.fasilitas = kunci;
-        MODEL_FASILITAS[kunci](g);
+        /* Toko Pancing (next43): model GLB Blender (aset3d.js) menggantikan
+           model prosedural di bawah; bila GLB gagal dimuat (null), jatuh ke
+           prosedural lama — rollback cukup kembalikan baris ini ke
+           MODEL_FASILITAS[kunci](g) saja. */
+        const glbTP = kunci === "toko_pancing" ? buatTokoPancingGLB() : null;
+        if (glbTP) g.add(glbTP); else MODEL_FASILITAS[kunci](g);
         grup.add(g); modelFasilitas[kunci] = g;
         // tabrakan bangunan fasilitas: AABB dunia dari tapak relatif pusat blok
         for (const t of TAPAK_FASILITAS[kunci] || []) {
