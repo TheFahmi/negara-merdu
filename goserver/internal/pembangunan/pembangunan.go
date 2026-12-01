@@ -52,8 +52,17 @@ var Fasilitas = []FasilitasDef{
 // Blok 2917 (selatan blok danau), lalu DIPINDAH ke Blok 1882 (kol 41,
 // bar 23) — tepat di timur Blok 1881 yang sedang terisi warga — atas
 // laporan Fahmi 2026-11-22 bahwa blok lama terlalu jauh dari keramaian.
+// Warteg Bahari: usulan warga "Warteg & Sekolah" di video usulan
+// terbanyak (30 Nov 2026) yang memimpin voting like; dibangun atas
+// perintah Fahmi 2026-12-01 (yang dipasang Warteg-nya saja — model
+// Sekolah belum ada). Blok 1883 (kol 42, bar 23): sebaris dengan Taman
+// 1879 & Toko Pancing 1882 di timur cluster warga 1880/1881, masih
+// kosong saat ditetapkan (warga baru terisi s/d Blok 2121). Username
+// pengusul tidak terbaca dari konektor Instagram, jadi Owner diisi
+// penanda jujur "usulan warga", BUKAN username karangan.
 var FasilitasVoting = []FasilitasDef{
 	{Kunci: "toko_pancing", Nama: "Toko Pancing", Biaya: 0, Kol: 41, Bar: 23, Voting: true, Owner: "@drennvanzz_"}, // Blok 1882
+	{Kunci: "warteg", Nama: "Warteg Bahari", Biaya: 0, Kol: 42, Bar: 23, Voting: true, Owner: "usulan warga"},       // Blok 1883
 }
 
 // SemuaFasilitas: 8 fasilitas baku diikuti bangunan voting.

@@ -470,15 +470,42 @@ export function buatPlazaGLB() {
   return g;
 }
 
+/* ---------- WARTEG BAHARI: bangunan kecil GLB di Blok 1883 (next46) ----------
+   Model Blender box-modeling (aset/warteg/warteg.glb, 505 KB, 4.328
+   segitiga, 231 mesh): gedung warteg 9x5 m di tapak alas file 11x8,6 m,
+   DEPAN (papan WARTEG BAHARI + etalase lauk) menghadap -z file — sama
+   dengan hadap Toko Pancing tetangganya, jadi klon dipasang TANPA
+   rotasi/skala di tengah grup fasilitas Blok 1883. Tanah dinormalkan
+   ke y=0 lewat bbox (pola toko-pancing). fasilitas.js memakai ini bila
+   termuat; lingkungan blok (paving, jalan masuk, pagar semak, pohon,
+   papan usulan) digambar prosedural oleh MODEL_FASILITAS.warteg di
+   kedua mode; bila GLB null, fungsi itu juga menggambar gedung
+   cadangan sederhana. */
+function templateWarteg(sc) {
+  if (!sc) return null;
+  rapikanMaterial(sc);
+  const bb = new THREE.Box3().setFromObject(sc);
+  const dalam = new THREE.Group(); dalam.position.y = -bb.min.y; dalam.add(sc);
+  const luar = new THREE.Group(); luar.add(dalam);
+  return { grup: luar };
+}
+
+export function buatWartegGLB() {
+  const t = TPL && TPL.warteg; if (!t) return null;
+  const g = t.grup.clone();
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
 /* ---------- MUAT SEMUA ---------- */
 export async function muatAset3D() {
   if (TPL) return TPL;
-  TPL = { rumah: {}, bus: null, krl: null, mobilGeo: null, kendaraan: {}, tokoPancing: null, istanaNegara: null, plaza: null };
+  TPL = { rumah: {}, bus: null, krl: null, mobilGeo: null, kendaraan: {}, tokoPancing: null, istanaNegara: null, plaza: null, warteg: null };
   if (!THREE.GLTFLoader) return TPL;
   const loader = new THREE.GLTFLoader();
   const berkas = ["rumah-tipe1", "rumah-tipe2", "rumah-tipe3", "rumah-tipe4", "rumah-tipe5", "rumah-tipe6",
     "bus", "krl", "mobil", "mobil_polisi", "ambulans", "becak", "jip", "motor", "truk_bak", "truk_boks", "truk_terpal",
-    "toko-pancing", "istana-negara", "plaza"];
+    "toko-pancing", "istana-negara", "plaza", "warteg"];
   const hasil = await Promise.all(berkas.map((n) => muatSatu(loader, DASAR + n + ".glb")));
   const ambil = (n) => hasil[berkas.indexOf(n)];
   for (let i = 1; i <= 6; i++) { try { TPL.rumah[i] = templateRumah(ambil("rumah-tipe" + i)); } catch (e) { TPL.rumah[i] = null; } }
@@ -489,6 +516,7 @@ export async function muatAset3D() {
   try { TPL.tokoPancing = templateTokoPancing(ambil("toko-pancing")); } catch (e) { TPL.tokoPancing = null; }
   try { TPL.istanaNegara = templateIstanaNegara(ambil("istana-negara")); } catch (e) { TPL.istanaNegara = null; }
   try { TPL.plaza = templatePlaza(ambil("plaza")); } catch (e) { TPL.plaza = null; }
+  try { TPL.warteg = templateWarteg(ambil("warteg")); } catch (e) { TPL.warteg = null; }
   for (const n of ["mobil", "mobil_polisi", "ambulans", "becak", "jip", "motor", "truk_bak", "truk_boks", "truk_terpal"]) {
     const sc = ambil(n); if (sc) { rapikanMaterial(sc); TPL.kendaraan[n] = { scene: sc }; }
   }

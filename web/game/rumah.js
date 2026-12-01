@@ -294,6 +294,7 @@ import { AP, aksiApartemen, pintuApartemen, jepitRuang, masukApartemenLobi, rese
                    [17.2, -10.6, 32.4, -1.7],               // kolam pancing (?v=36): air di utara koridor dermaga
                    [17.2, 1.7, 32.4, 10.6],                 // kolam pancing: air di selatan koridor dermaga
                    [23.2, -1.7, 32.4, 1.7]],                // kolam pancing: air di timur ujung dermaga (koridor z -1,7..1,7 di atas dermaga bebas dilewati)
+    warteg: [[-5.5, -4.7, 5.5, 4.0]],                       // gedung+tapas GLB Warteg Bahari (next46): tapak file 11x8,6 di z -4,65..3,95 (meja luar & bangku hiasan, tidak ditabrak)
   };
   Object.assign(TAPAK_FASILITAS, TAPAK_BARU); // tapak model baru fasilitas lama (fasilitasBaru.js)
   export let dinamis = null;

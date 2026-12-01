@@ -4,12 +4,12 @@ import { MODEL_BARU } from "./fasilitasBaru.js";
 import { APARTEMEN_BLOK, GEDUNG_KACA_BLOK, FASILITAS_BLOK, JALAN, KOTA_D, KOTA_W, PITCH, TAMAN, hashInt, sudutBlok } from "./inti.js";
 import { LAMPU_TAMAN, M, REG_TEX, TEX_ATAP, TEX_KILAU, buatKanvasSawah, buatTeksturProsedural, dataPembangunan, gabungGeometri, geometriAtapPelana, meshPelana, kotak, scene, tambahKilau } from "./bersama.js";
 import { TAPAK_FASILITAS, rintanganFasilitas } from "./rumah.js";
-import { buatTokoPancingGLB } from "./aset3d.js";
+import { buatTokoPancingGLB, buatWartegGLB } from "./aset3d.js";
 
   export const FASILITAS_NAMA = {
     taman: "Taman Desa", lapangan: "Lapangan Bola", perpustakaan: "Perpustakaan Desa",
     balai_warga: "Balai Warga", sekolah: "Sekolah Dasar", puskesmas: "Puskesmas",
-    pasar: "Pasar Desa", masjid: "Masjid", toko_pancing: "Toko Pancing",
+    pasar: "Pasar Desa", masjid: "Masjid", toko_pancing: "Toko Pancing", warteg: "Warteg Bahari",
     apartemen: "Apartemen Merdu Residence", dapur_mbg: "Dapur MBG", mall: "Merdu Mall", koperasi: "Koperasi Desa Merah Putih",
   };
   export function pusatBlok(kol, bar) { // titik tengah alas blok (sama seperti alas taman lama)
@@ -616,6 +616,47 @@ import { buatTokoPancingGLB } from "./aset3d.js";
         riak.rotation.x = -Math.PI / 2; riak.position.set(fx, 0.14, fz); g.add(riak);
       }
     },
+    /* Warteg Bahari (next46) — bangunan voting warga di Blok 1883, tepat
+       di timur Toko Pancing: usulan "Warteg & Sekolah" yang memimpin
+       voting video usulan terbanyak; yang dipasang Warteg-nya saja.
+       Gedungnya = model GLB Blender (aset3d.js buatWartegGLB, menghadap
+       -z utara sama seperti file & tetangganya) yang ditambah pemanggil
+       di bangunLahanPembangunan. Fungsi ini menggambar LINGKUNGAN blok
+       di kedua mode (paving di bawah tapak GLB, jalan masuk dari utara,
+       pagar semak, pohon, area duduk luar, parkir selatan, papan
+       "Usulan Warga" di gerbang) — dan, hanya bila GLB gagal dimuat
+       (tanpaGLB), gedung cadangan sederhana di titik yang sama. */
+    warteg(g, tanpaGLB) {
+      g.add(kotak(18, 0.06, 15, 0xd9c58f, 0, 0.03, -0.5));      // paving bawah tapak warteg (puncak 0,06 < alas GLB 0,12)
+      g.add(kotak(5, 0.08, 26, 0xcfc6b0, 0, 0.04, -21));        // jalan masuk dari tepi utara blok ke teras
+      pagarSemak(g, 33.6, { n: [[-3.5, 3.5]] });                // pagar semak keliling, celah di jalan masuk utara
+      for (const [x, z, s] of [[-28, -28, 1.1], [28, -28, 1.05], [-28, 28, 1.1], [28, 28, 1.0], [-30, 2, 0.95], [30, -8, 0.95], [-20, 30, 1.0], [20, 30, 1.05]])
+        g.add(pohonKecil(x, z, s));
+      // area duduk luar di halaman barat: 2 meja kayu + bangku panjang
+      for (const mz of [-12, 0]) {
+        g.add(kotak(2.6, 0.12, 1.3, 0xa9743f, -14, 0.95, mz));
+        for (const dz of [-1.0, 1.0]) g.add(kotak(2.6, 0.1, 0.45, 0x8a5a30, -14, 0.55, mz + dz));
+        for (const dx of [-1.0, 1.0]) g.add(kotak(0.14, 0.95, 1.2, 0x7a4a21, -14 + dx, 0.47, mz));
+      }
+      g.add(bangkuTaman(12, -10, Math.PI));                      // bangku menghadap warteg dari halaman timur
+      g.add(bangkuTaman(12, 6, Math.PI));
+      // parkir selatan sederhana: aspal + garis petak
+      g.add(kotak(20, 0.08, 7, 0x5c6066, -8, 0.04, 26));
+      for (let i = 0; i <= 5; i++) g.add(kotak(0.15, 0.1, 6, 0xf4f1e6, -17 + i * 3.6, 0.05, 26));
+      // papan gerbang di jalan masuk utara — menghadap -z (ke jalan)
+      const papan = buatPapanNama("WARTEG BAHARI", "Usulan Warga");
+      papan.position.set(9.5, 0, -27); papan.rotation.y = Math.PI; g.add(papan);
+      if (tanpaGLB) { // gedung cadangan prosedural (hanya bila GLB gagal muat)
+        g.add(kotak(9.9, 0.14, 5.9, 0xd9c58f, 0, 0.07, 0.5));
+        g.add(kotak(9, 3.2, 5, 0xeaf2f8, 0, 1.74, 0.5));
+        const atap = meshPelana(geometriAtapPelana(10.6, 1.9, 6.6), matAtapWarna(0x245a9c));
+        atap.position.set(0, 3.34, 0.5); atap.castShadow = true; g.add(atap);
+        g.add(kotak(6.5, 1.9, 0.3, 0xbfe8f5, -1.05, 1.75, -2.05)); // etalase kaca depan
+        const papanCad = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.86, 0.14),
+          new THREE.MeshStandardMaterial({ map: teksturPapanNama("WARTEG BAHARI", null), roughness: 0.9 }));
+        papanCad.position.set(0, 2.69, -2.2); papanCad.rotation.y = Math.PI; papanCad.castShadow = true; g.add(papanCad);
+      }
+    },
   };
   /* Model baru fasilitas lama (fasilitasBaru.js) menimpa model lama —
      taman & toko pancing tetap memakai model di atas. */
@@ -696,7 +737,10 @@ import { buatTokoPancingGLB } from "./aset3d.js";
            prosedural lama — rollback cukup kembalikan baris ini ke
            MODEL_FASILITAS[kunci](g) saja. */
         const glbTP = kunci === "toko_pancing" ? buatTokoPancingGLB() : null;
-        if (glbTP) g.add(glbTP); else MODEL_FASILITAS[kunci](g);
+        const glbW = kunci === "warteg" ? buatWartegGLB() : null;
+        if (glbTP) g.add(glbTP);
+        else if (kunci === "warteg") { MODEL_FASILITAS.warteg(g, !glbW); if (glbW) g.add(glbW); }
+        else MODEL_FASILITAS[kunci](g);
         grup.add(g); modelFasilitas[kunci] = g;
         // tabrakan bangunan fasilitas: AABB dunia dari tapak relatif pusat blok
         for (const t of TAPAK_FASILITAS[kunci] || []) {

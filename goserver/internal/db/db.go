@@ -137,8 +137,13 @@ func JumlahWarga(ctx context.Context, q Querier) (int, error) {
 // Toko Pancing, di timur Blok 1881); keduanya juga masuk set TAMAN klien.
 // DITAMBAH Blok 2120 (kol 39, bar 26 — Apartemen Merdu Residence di
 // selatan plaza, perintah Fahmi 2026-11-22); juga masuk set TAMAN klien.
+// DITAMBAH Blok 1883 (kol 42, bar 23 — Warteg Bahari, fasilitas voting
+// warga, perintah Fahmi 2026-12-01): sebaris dengan 1879/1882 di timur
+// Toko Pancing; saat ditetapkan blok ini masih kosong (peringkat 17
+// UrutanBlok, warga baru terisi s/d Blok 2120-an) dan juga masuk set
+// TAMAN klien.
 func BlokTerlarang(blok int) bool {
-	if blok == 1879 || blok == 1882 || blok == 2120 {
+	if blok == 1879 || blok == 1882 || blok == 1883 || blok == 2120 {
 		return true
 	}
 	idx := blok - 1
@@ -154,13 +159,14 @@ func BlokTerlarang(blok int) bool {
 // plaza (0,0), tie-break nomor blok menaik. Blok terlarang (70 blok)
 // ditambahkan di akhir menurut nomor menaik sebagai cadangan luapan,
 // supaya kapasitas total tetap tepat 100.000 kavling. (Blok terlarang
-// kini 71: 8 reservasi + 60 lahan berkala + 2 tepi cluster + 1 apartemen.)
+// kini 72: 8 reservasi + 60 lahan berkala + 3 tepi cluster — Taman,
+// Toko Pancing, Warteg Bahari — + 1 apartemen.)
 var urutanBlok = bangunUrutanBlok()
 
 func bangunUrutanBlok() []int {
 	type entri struct{ blok, d2 int }
-	perumahan := make([]entri, 0, 3929)
-	cadangan := make([]int, 0, 71)
+	perumahan := make([]entri, 0, 3928)
+	cadangan := make([]int, 0, 72)
 	for blok := 1; blok <= BlokKolom*BlokBaris; blok++ {
 		idx := blok - 1
 		bar, kol := idx/BlokKolom, idx%BlokKolom
@@ -202,7 +208,7 @@ func UrutanBlok() []int {
 // tumbuh dari tengah. Di dalam blok, kavling diisi BERURUTAN TANPA
 // LUBANG 1, 2, 3, … 25 (keputusan Fahmi 21 Nov 2026 malam, menggantikan
 // permutasi acak deterministik Fisher-Yates yang dipakai sebelumnya).
-// Sesudah seluruh blok perumahan habis (3.932 x 25 = 98.300), blok
+// Sesudah seluruh blok perumahan habis (3.928 x 25 = 98.200), blok
 // terlarang di akhir UrutanBlok diisi blok demi blok sebagai cadangan
 // luapan — rumus yang sama berlaku seragam untuk semua nomor, jadi
 // kapasitas total tetap tepat 100.000. Nomor rumah sendiri tidak
