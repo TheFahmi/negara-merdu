@@ -1,0 +1,2 @@
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/piece_bl.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/piece_bd.mp4'

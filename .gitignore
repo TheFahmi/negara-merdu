@@ -43,3 +43,25 @@ web/node_modules/
 # === Arsip frame & state runtime tambahan ===
 konten/**/*.zip
 reset-pin/state.json
+
+# === Media & frame produksi konten (repo hanya menyimpan skrip/naskah/caption) ===
+konten/**/frames*/
+konten/**/tmp/
+konten/**/*.mp4
+konten/**/*.jpg
+konten/**/*.jpeg
+konten/**/*.png
+konten/**/*.wav
+konten/**/*.mp3
+
+# === Dump & berkas kerja sementara ===
+ins-*.json
+komentar-*.json
+insights-7d.json
+posts-terbaru.json
+warga-live.json
+err.txt
+apply_batch.sh
+apply_commit.py
+apply_commit2.py
+reset-pin/.lock

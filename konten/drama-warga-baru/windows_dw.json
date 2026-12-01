@@ -1,0 +1,50 @@
+[
+ {
+  "blok": "b1",
+  "dur": 10.5,
+  "mulai": 0.3,
+  "seg": "s1"
+ },
+ {
+  "blok": "b2",
+  "dur": 7.0,
+  "mulai": 0.3,
+  "seg": "s2"
+ },
+ {
+  "blok": "b3a",
+  "dur": 6.0,
+  "mulai": 11.5,
+  "seg": "h3"
+ },
+ {
+  "blok": "b3b",
+  "dur": 7.2,
+  "mulai": 7.3,
+  "seg": "b3"
+ },
+ {
+  "blok": "b4a",
+  "dur": 5.5,
+  "mulai": 29.5,
+  "seg": "k4"
+ },
+ {
+  "blok": "b4b",
+  "dur": 7.0,
+  "mulai": 20.8,
+  "seg": "d4"
+ },
+ {
+  "blok": "b5a",
+  "dur": 5.0,
+  "mulai": 11.5,
+  "seg": "u5"
+ },
+ {
+  "blok": "b5b",
+  "dur": 4.5,
+  "mulai": 0.3,
+  "seg": "p5"
+ }
+]

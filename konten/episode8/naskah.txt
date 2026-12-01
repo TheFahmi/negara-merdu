@@ -1,0 +1,18 @@
+NASKAH VO EPISODE 8 — NEGARA MERDU (FORMULA BARU)
+Profil: Narator Pinarak e076e62d, satu take utuh per segmen.
+Fakta terverifikasi 30 Nov 2026: 49 warga (GET merdu.id/api/statistik);
+#49 @prat.of.adn4n Blok 1881 Kav 24 (GET merdu.id/api/warga);
+Kas Negara Rp7.340.000 (kas-desa/kas.json).
+Seg1 & Seg4 memakai ulang berkas VO Episode 7 (teks identik).
+
+Seg1 (HOOK, CTA dalam 5 detik pertama) — pakai ulang episode7/voicestudio/seg1.wav (5,28 dtk):
+"Komentar RUMAH di postingan ini — rumahmu langsung dibangun di Negara Merdu. Gratis, tanpa download."
+
+Seg2 (ABSEN) — rekam baru:
+"Absen warga baru! Nomor empat puluh sembilan, @prat.of.adn4n, Blok 1881 Kavling 24. Rumahmu sudah berdiri. Selamat datang di negara ini!"
+
+Seg3 (STATISTIK) — rekam baru:
+"Negara ini sekarang empat puluh sembilan warga — satu lagi menuju lima puluh. Kas Negara tujuh juta tiga ratus empat puluh ribu rupiah, dari like dan share kalian. Bus, KRL, dan semua kendaraan sudah tiga dimensi semua."
+
+Seg4 (PENUTUP/CTA) — pakai ulang episode7/voicestudio/seg4.wav (4,03 dtk):
+"Giliranmu kapan? Komentar RUMAH sekarang. Yang follow bukan penonton — tapi warga."

@@ -1,0 +1,21 @@
+NASKAH VO DRAMA "WARGA BARU KELILING NEGARA" — NEGARA MERDU (BUKAN episode absen)
+Profil: Narator Pinarak e076e62d, SATU take utuh per segmen, semua peran satu suara.
+Fakta terverifikasi 30 Nov 2026: 49 warga (GET merdu.id/api/statistik);
+#49 @prat.of.adn4n Blok 1881 Kav 24 (GET merdu.id/api/warga);
+Kas Negara Rp7.340.000 (kas-desa/kas.json); bus 9 unit 3 koridor; KRL 4 rangkaian.
+Formula: hook + CTA dalam 5 detik pertama; total target 50-60 detik.
+
+Seg1 (HOOK — rumah #49, CTA di awal):
+"Warga baru kita, @prat.of.adn4n, hari ini pertama kali keliling negaranya. Kamu juga bisa tinggal di sini — komentar RUMAH, follow, rumahmu langsung dibangun."
+
+Seg2 (Presiden menyambut di depan rumah):
+"Selamat datang di Negara Merdu. Rumahmu sudah berdiri. Sekarang, ayo keliling negaramu."
+
+Seg3 (naik Bus Trans Merdu):
+"Naik Bus Trans Merdu dari halte dekat rumahnya — sembilan bus, tiga koridor, semua gratis untuk warga."
+
+Seg4 (pindah KRL):
+"Turun di hub, lanjut KRL Merdu. Dari Stasiun Merdu ke Stasiun Merdu Utara, lewat jantung negara."
+
+Seg5 (tiba + tutup Presiden):
+"Sampai. Negara ini dibangun untuk warganya. Giliranmu kapan? Komentar RUMAH sekarang. Yang follow bukan penonton — tapi warga."

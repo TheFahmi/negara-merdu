@@ -1,0 +1,7 @@
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok0.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok1.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok2.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok3.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok4.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok5.mp4'
+file '/home/hatch/workspace/pinarak/konten/pamer-kendaraan-glb/blok6.mp4'

@@ -1,0 +1,10 @@
+PAMER KENDARAAN GLB BARU — Negara Merdu
+VO: Narator Pinarak (e076e62d), satu take utuh per segmen.
+
+Seg1: "Selamat datang di Negara Merdu. Mulai hari ini, semua kendaraan di negara ini resmi tiga dimensi beneran — bukan lagi kotak berjalan."
+Seg2: "Ini bus Trans Merdu. Model 3D penuh dengan interior: kursi dua-dua, kursi prioritas, pegangan tangan, dan kabin sopir. Sembilan bus melayani tiga koridor setiap hari."
+Seg3: "KRL Merdu juga baru: empat gerbong, interior tempat duduk memanjang, gantungan tangan, dan bogie baru yang kemarin sempat dibilang aneh — sekarang sudah rapi."
+Seg4: "Mobil-mobilnya sekarang model 3D semua: sedan, mobil polisi, dan jip. Sedan dan mobil polisi baru saja dibesarkan dua puluh persen — ukurannya sekarang pas di jalan."
+Seg5: "Untuk urusan angkut-mengangkut, ada truk terpal — truk logistik negara yang siap membawa muatan ke seluruh penjuru kota."
+Seg6: "Sampai yang paling kecil pun dibuatkan modelnya: motor warga. Kecil-kecil begini, tetap tiga dimensi penuh."
+Seg7: "Semua model ini dibuat satu-satu, lalu dipasang ke dalam game. Kamu juga bisa punya rumah di sini. Follow dan daftar di merdu.id. Yang follow bukan penonton — tapi warga."

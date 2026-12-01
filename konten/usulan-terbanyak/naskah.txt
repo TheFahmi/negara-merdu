@@ -1,0 +1,21 @@
+NASKAH VO — VIDEO PELUNCURAN MEKANIK "USULAN TERBANYAK" NEGARA MERDU
+Profil: Narator Pinarak e076e62d, satu take utuh per segmen.
+Fakta terverifikasi 30 Nov 2026: 49 warga (GET merdu.id/api/statistik);
+terbaru #49 @prat.of.adn4n Blok 1881 Kav 24; kavling terakhir Blok 1881 = Kav 25;
+Kas Negara Rp7.340.000 (kas-desa/kas.json);
+preseden: Toko Pancing Blok 1882 hasil voting warga, pemilik @drennvanzz_ (warga #5).
+
+Seg1 (HOOK — frame pertama):
+"Komentar dengan like terbanyak malam ini, besok sudah berdiri di negara ini. Bangunan berikutnya Negara Merdu, kalian yang tentukan."
+
+Seg2 (BUKTI — Toko Pancing):
+"Ini buktinya. Toko Pancing ini usulan warga — dan pengusulnya, @drennvanzz_, sekarang jadi pemiliknya."
+
+Seg3 (ATURAN):
+"Caranya gampang. Tulis usulanmu di komentar: warung, bengkel, sekolah, rumah sakit, terserah. Like usulan yang kamu dukung. Yang paling banyak like, itu yang dibangun — pengusulnya jadi pemiliknya."
+
+Seg4 (WARGA KE-50):
+"Dan warga kelima puluh dapat kavling terakhir di Blok 1881. Komentar RUMAH untuk rumahmu, tulis usulanmu untuk bangunan berikutnya."
+
+Seg5 (PENUTUP):
+"Negara ini dibangun dari komentar kalian. Yang follow bukan penonton — tapi warga."

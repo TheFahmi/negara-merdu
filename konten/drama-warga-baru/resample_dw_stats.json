@@ -1,0 +1,90 @@
+{
+ "b1": {
+  "segmen": "s1",
+  "mulai_rel": 0.3,
+  "durasi": 10.5,
+  "frame_jendela": 149,
+  "frame_keluar": 252,
+  "unik_dipakai": 146,
+  "fps_unik": 13.9,
+  "jarak_min": 0.016,
+  "jarak_maks": 0.242
+ },
+ "b2": {
+  "segmen": "s2",
+  "mulai_rel": 0.3,
+  "durasi": 7.0,
+  "frame_jendela": 108,
+  "frame_keluar": 168,
+  "unik_dipakai": 107,
+  "fps_unik": 15.3,
+  "jarak_min": 0.015,
+  "jarak_maks": 0.184
+ },
+ "b3a": {
+  "segmen": "h3",
+  "mulai_rel": 11.5,
+  "durasi": 6.0,
+  "frame_jendela": 69,
+  "frame_keluar": 144,
+  "unik_dipakai": 69,
+  "fps_unik": 11.5,
+  "jarak_min": 0.044,
+  "jarak_maks": 0.237
+ },
+ "b3b": {
+  "segmen": "b3",
+  "mulai_rel": 7.3,
+  "durasi": 7.2,
+  "frame_jendela": 95,
+  "frame_keluar": 173,
+  "unik_dipakai": 94,
+  "fps_unik": 13.1,
+  "jarak_min": 0.016,
+  "jarak_maks": 0.203
+ },
+ "b4a": {
+  "segmen": "k4",
+  "mulai_rel": 29.5,
+  "durasi": 5.5,
+  "frame_jendela": 69,
+  "frame_keluar": 132,
+  "unik_dipakai": 69,
+  "fps_unik": 12.5,
+  "jarak_min": 0.025,
+  "jarak_maks": 0.179
+ },
+ "b4b": {
+  "segmen": "d4",
+  "mulai_rel": 20.8,
+  "durasi": 7.0,
+  "frame_jendela": 94,
+  "frame_keluar": 168,
+  "unik_dipakai": 94,
+  "fps_unik": 13.4,
+  "jarak_min": 0.042,
+  "jarak_maks": 0.188
+ },
+ "b5a": {
+  "segmen": "u5",
+  "mulai_rel": 11.5,
+  "durasi": 5.0,
+  "frame_jendela": 70,
+  "frame_keluar": 120,
+  "unik_dipakai": 70,
+  "fps_unik": 14.0,
+  "jarak_min": 0.038,
+  "jarak_maks": 0.134
+ },
+ "b5b": {
+  "segmen": "p5",
+  "mulai_rel": 0.3,
+  "durasi": 4.5,
+  "frame_jendela": 56,
+  "frame_keluar": 108,
+  "unik_dipakai": 56,
+  "fps_unik": 12.4,
+  "jarak_min": 0.048,
+  "jarak_maks": 0.189
+ }
+}

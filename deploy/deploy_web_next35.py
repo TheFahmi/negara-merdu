@@ -1,4 +1,4 @@
-"""Deploy web Negara Merdu next35 (aset 3D GLB: rumah 6 tipe, bus, KRL, 9 kendaraan) DI Hostinger — via host_exec.py."""
+"""Deploy web Negara Merdu next35 (patch 0015-0017) DI Hostinger — via host_exec.py."""
 import shutil
 import subprocess
 import sys

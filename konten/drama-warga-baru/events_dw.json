@@ -1,0 +1,88 @@
+{
+ "s1": {
+  "frame": 246,
+  "info": {
+   "dur": 17
+  }
+ },
+ "s2": {
+  "frame": 200,
+  "info": {
+   "dur": 13
+  }
+ },
+ "h3": {
+  "frame": 431,
+  "info": {
+   "halte": [
+    37.02,
+    57.5
+   ],
+   "bus": "b11",
+   "dwell_mulai_rel": 21.49,
+   "dwell_akhir_rel": 32.43,
+   "rekam_akhir_rel": 37.62
+  }
+ },
+ "b3": {
+  "frame": 299,
+  "info": {
+   "bus": 1,
+   "interior": true,
+   "kandidat": [
+    {
+     "mulai_rel": 5.5,
+     "akhir_rel": 15.47,
+     "pos": [
+      682.5,
+      -178.9
+     ],
+     "dur": 9.98,
+     "utama": true
+    }
+   ],
+   "dwell_mulai_rel": 5.5,
+   "dwell_akhir_rel": 15.47,
+   "dwell_pos": [
+    682.5,
+    -178.9
+   ],
+   "rekam_akhir_rel": 22.5
+  }
+ },
+ "k4": {
+  "frame": 493,
+  "info": {
+   "stasiun": 0,
+   "kereta": 1,
+   "dwell_mulai_rel": 10.07,
+   "dwell_akhir_rel": 33.46,
+   "rekam_akhir_rel": 38.75
+  }
+ },
+ "d4": {
+  "frame": 622,
+  "info": {
+   "kereta": 4,
+   "dwell_mulai_rel": 0.0,
+   "berangkat_rel": 22.21,
+   "rekam_akhir_rel": 46.25
+  }
+ },
+ "u5": {
+  "frame": 661,
+  "info": {
+   "stasiun": 1,
+   "kereta": 2,
+   "dwell_mulai_rel": 16.9,
+   "dwell_akhir_rel": 39.76,
+   "rekam_akhir_rel": 45.02
+  }
+ },
+ "p5": {
+  "frame": 142,
+  "info": {
+   "dur": 11
+  }
+ }
+}

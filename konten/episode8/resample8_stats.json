@@ -1,0 +1,50 @@
+{
+ "s1": {
+  "durasi": 6.5,
+  "jendela_mulai": 0.12,
+  "frame_jendela": 96,
+  "frame_keluar": 156,
+  "unik_dipakai": 96,
+  "fps_unik": 14.8
+ },
+ "a1": {
+  "durasi": 10.7,
+  "jendela_mulai": 0.12,
+  "frame_jendela": 164,
+  "frame_keluar": 257,
+  "unik_dipakai": 163,
+  "fps_unik": 15.2
+ },
+ "b1": {
+  "durasi": 4.0,
+  "jendela_mulai": 0.34,
+  "frame_jendela": 54,
+  "frame_keluar": 96,
+  "unik_dipakai": 53,
+  "fps_unik": 13.2
+ },
+ "t1": {
+  "durasi": 4.0,
+  "jendela_mulai": 0.42,
+  "frame_jendela": 52,
+  "frame_keluar": 96,
+  "unik_dipakai": 52,
+  "fps_unik": 13.0
+ },
+ "m1": {
+  "durasi": 4.0,
+  "jendela_mulai": 6.4,
+  "frame_jendela": 67,
+  "frame_keluar": 96,
+  "unik_dipakai": 65,
+  "fps_unik": 16.2
+ },
+ "p1": {
+  "durasi": 6.5,
+  "jendela_mulai": 0.12,
+  "frame_jendela": 93,
+  "frame_keluar": 156,
+  "unik_dipakai": 93,
+  "fps_unik": 14.3
+ }
+}

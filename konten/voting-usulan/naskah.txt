@@ -1,0 +1,30 @@
+NASKAH VO — VIDEO AJAKAN VOTING "VOTING DIBUKA" NEGARA MERDU
+Profil: Narator Pinarak e076e62d, satu take utuh per segmen.
+Fakta terverifikasi 1 Des 2026: 51 warga (GET merdu.id/api/statistik);
+Kas Negara Rp10.510.000 (kas-desa/kas.json, 30 Nov sesudah kredit share).
+Latar: video "Usulan Terbanyak" (30 Nov, reel DgW8wnsztFa) mengumpulkan usulan;
+tiga usulan terkumpul, like SERI 1-1-1. Yang dibangun = like terbanyak,
+pengusul jadi pemilik. Video ini mengajak penonton me-like komentar pilihan
+mereka DI VIDEO SEBELUMNYA.
+
+Seg1 (HOOK — frame pertama):
+"Tiga usulan masuk, like-nya seri. Satu yang dibangun — kalian yang memutuskan. Voting dibuka!"
+
+Seg2 (KANDIDAT 1 — Warung Madura):
+"Kandidat pertama: Warung Madura. Usulan Agam — kalau menang, dia yang jadi penjualnya."
+
+Seg3 (KANDIDAT 2 — Warteg & Sekolah):
+"Kandidat kedua: Warteg dan Sekolah. Usulan warga yang ini — dua bangunan sekaligus kalau menang."
+
+Seg4 (KANDIDAT 3 — Kolam Galatama):
+"Kandidat ketiga: Kolam Galatama, usulan Drennvanzz, pemilik Toko Pancing. Kolam lomba mancing di samping tokonya."
+
+Seg5 (CARA VOTING + PENUTUP):
+"Cara votingnya gampang: buka video sebelum ini, like komentar usulan pilihanmu. Like terbanyak yang dibangun. Komentar RUMAH untuk rumahmu — follow Negara Merdu, rumahmu langsung dibangun."
+
+Overlay:
+S1 "VOTING DIBUKA — PILIH SATU" (sejak frame pertama)
+S2 "1 — WARUNG MADURA" + "Usulan Agam"
+S3 "2 — WARTEG & SEKOLAH" + "Usulan warga"
+S4 "3 — KOLAM GALATAMA" + "Usulan @drennvanzz_ — Pemilik Toko Pancing"
+S5 "LIKE KOMENTAR PILIHANMU DI VIDEO SEBELUMNYA"

@@ -1,0 +1,33 @@
+NASKAH VO — VIDEO PENGUMUMAN "DUA WARUNG BERDIRI" NEGARA MERDU
+Profil: Narator Pinarak e076e62d, satu take utuh per segmen.
+Fakta terverifikasi 1 Des 2026: 52 warga (GET merdu.id/api/statistik);
+Kas Negara Rp10.510.000 (kas-desa/kas.json).
+Latar: dua usulan warga dari perlombaan like SUDAH BERDIRI berdampingan
+di Blok 1883 (live 1 Des, web next47): Warteg Bahari (usulan "Warteg &
+Sekolah", pemimpin voting, pemilik tercatat "usulan warga") dan Warung
+Madura (usulan pertama, pemilik Agam Rizky). Keduanya GLB Blender.
+Sekolah yang diusulkan memang sudah ada: Sekolah Terpadu Merdu
+(gedung kaca 3 lantai TK·SD·SMP·SMA, kol 60 bar 28). Kandidat voting
+yang belum dibangun: Kolam Galatama (@drennvanzz_) dan Rumah Sakit.
+
+Seg1 (HOOK — frame pertama):
+"Dua usulan warga sudah berdiri — satu blok, dua warung! Ini hasil voting kalian."
+
+Seg2 (WARTEG BAHARI):
+"Pertama, Warteg Bahari. Usulan yang memimpin voting: etalase lauk lengkap, buka untuk semua warga."
+
+Seg3 (WARUNG MADURA):
+"Di sebelahnya, Warung Madura — usulan pertama dari Agam, dan Agam sendiri yang jadi penjualnya. Buka dua puluh empat jam."
+
+Seg4 (SEKOLAH):
+"Ada yang usul sekolah juga. Sekolahnya sudah ada — Sekolah Terpadu Merdu, dari TK sampai SMA."
+
+Seg5 (PENUTUP + VOTING BERIKUTNYA):
+"Voting berikutnya masih jalan: Kolam Galatama atau Rumah Sakit — like komentarnya di video usulan. Komentar RUMAH untuk rumahmu. Follow Negara Merdu, rumahmu langsung dibangun."
+
+Overlay:
+S1 "DUA WARUNG SUDAH BERDIRI — SATU BLOK" (sejak frame pertama)
+S2 "WARTEG BAHARI — USULAN WARGA"
+S3 "WARUNG MADURA — MILIK AGAM"
+S4 "SEKOLAH TERPADU MERDU — SUDAH ADA"
+S5 "VOTING BERIKUTNYA: KOLAM GALATAMA ATAU RUMAH SAKIT?"
