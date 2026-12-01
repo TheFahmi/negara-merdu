@@ -4,12 +4,12 @@ import { MODEL_BARU } from "./fasilitasBaru.js";
 import { APARTEMEN_BLOK, GEDUNG_KACA_BLOK, FASILITAS_BLOK, JALAN, KOTA_D, KOTA_W, PITCH, TAMAN, hashInt, sudutBlok } from "./inti.js";
 import { LAMPU_TAMAN, M, REG_TEX, TEX_ATAP, TEX_KILAU, buatKanvasSawah, buatTeksturProsedural, dataPembangunan, gabungGeometri, geometriAtapPelana, meshPelana, kotak, scene, tambahKilau } from "./bersama.js";
 import { TAPAK_FASILITAS, rintanganFasilitas } from "./rumah.js";
-import { buatTokoPancingGLB, buatWartegGLB } from "./aset3d.js";
+import { buatTokoPancingGLB, buatWartegGLB, buatWarungMaduraGLB } from "./aset3d.js";
 
   export const FASILITAS_NAMA = {
     taman: "Taman Desa", lapangan: "Lapangan Bola", perpustakaan: "Perpustakaan Desa",
     balai_warga: "Balai Warga", sekolah: "Sekolah Dasar", puskesmas: "Puskesmas",
-    pasar: "Pasar Desa", masjid: "Masjid", toko_pancing: "Toko Pancing", warteg: "Warteg Bahari",
+    pasar: "Pasar Desa", masjid: "Masjid", toko_pancing: "Toko Pancing", warteg: "Warteg Bahari", warung_madura: "Warung Madura",
     apartemen: "Apartemen Merdu Residence", dapur_mbg: "Dapur MBG", mall: "Merdu Mall", koperasi: "Koperasi Desa Merah Putih",
   };
   export function pusatBlok(kol, bar) { // titik tengah alas blok (sama seperti alas taman lama)
@@ -657,6 +657,36 @@ import { buatTokoPancingGLB, buatWartegGLB } from "./aset3d.js";
         papanCad.position.set(0, 2.69, -2.2); papanCad.rotation.y = Math.PI; papanCad.castShadow = true; g.add(papanCad);
       }
     },
+    /* Warung Madura (next47) — usulan PERTAMA di video usulan terbanyak:
+       Agam Rizky, "bang aku mau jadi penjual warung Madura". Atas
+       perintah Fahmi "Madura dan warteg 1 blok", warung ini BERBAGI
+       Blok 1883 dengan Warteg Bahari: gedung GLB-nya (aset3d.js
+       buatWarungMaduraGLB, menghadap -z sama seperti file & warteg)
+       ditaruh pemanggil di bangunLahanPembangunan pada sisi TIMUR blok
+       (asal +20,-1); warteg TETAP di tengah blok. Lingkungan blok
+       (paving utama, jalan masuk utara, pagar semak, pohon, parkir,
+       papan warteg) digambar SEKALI oleh MODEL_FASILITAS.warteg —
+       fungsi ini hanya menambah alas paving di bawah tapak madura,
+       jalan setapak depan bersama kedua warung, papan gerbang madura,
+       dan (hanya bila GLB gagal dimuat) gedung cadangan sederhana di
+       titik yang sama. */
+    warung_madura(g, tanpaGLB) {
+      g.add(kotak(18, 0.06, 15, 0xd9c58f, 20, 0.03, -1.5));    // paving bawah tapak madura (puncak 0,06 < alas GLB 0,12)
+      g.add(kotak(21, 0.06, 3, 0xd9c58f, 11.5, 0.03, -10.5));  // jalan setapak depan bersama warteg–madura
+      // papan gerbang madura di halaman depannya — menghadap -z (ke jalan setapak)
+      const papan = buatPapanNama("WARUNG MADURA", "Agam Rizky");
+      papan.position.set(20, 0, -13.5); papan.rotation.y = Math.PI; g.add(papan);
+      if (tanpaGLB) { // gedung cadangan prosedural (hanya bila GLB gagal muat)
+        g.add(kotak(9.9, 0.14, 5.9, 0xd9c58f, 20, 0.07, -0.5));
+        g.add(kotak(9, 3.2, 5, 0xf3e9d2, 20, 1.74, -0.5));
+        const atap = meshPelana(geometriAtapPelana(10.6, 1.9, 6.6), matAtapWarna(0xa93226));
+        atap.position.set(20, 3.34, -0.5); atap.castShadow = true; g.add(atap);
+        g.add(kotak(6.5, 1.9, 0.3, 0xbfe8f5, 18.95, 1.75, -3.05)); // etalase kaca depan
+        const papanCad = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.86, 0.14),
+          new THREE.MeshStandardMaterial({ map: teksturPapanNama("WARUNG MADURA", null), roughness: 0.9 }));
+        papanCad.position.set(20, 2.69, -3.2); papanCad.rotation.y = Math.PI; papanCad.castShadow = true; g.add(papanCad);
+      }
+    },
   };
   /* Model baru fasilitas lama (fasilitasBaru.js) menimpa model lama —
      taman & toko pancing tetap memakai model di atas. */
@@ -738,8 +768,14 @@ import { buatTokoPancingGLB, buatWartegGLB } from "./aset3d.js";
            MODEL_FASILITAS[kunci](g) saja. */
         const glbTP = kunci === "toko_pancing" ? buatTokoPancingGLB() : null;
         const glbW = kunci === "warteg" ? buatWartegGLB() : null;
+        const glbM = kunci === "warung_madura" ? buatWarungMaduraGLB() : null;
         if (glbTP) g.add(glbTP);
         else if (kunci === "warteg") { MODEL_FASILITAS.warteg(g, !glbW); if (glbW) g.add(glbW); }
+        /* Warung Madura (next47): berbagi Blok 1883 dengan warteg —
+           lingkungan blok digambar grup warteg; grup ini hanya alas
+           tapak + penanda + gedung GLB di sisi timur blok (asal +20,-1,
+           tanpa rotasi: depan file menghadap -z sama seperti warteg). */
+        else if (kunci === "warung_madura") { MODEL_FASILITAS.warung_madura(g, !glbM); if (glbM) { glbM.position.set(20, 0, -1); g.add(glbM); } }
         else MODEL_FASILITAS[kunci](g);
         grup.add(g); modelFasilitas[kunci] = g;
         // tabrakan bangunan fasilitas: AABB dunia dari tapak relatif pusat blok

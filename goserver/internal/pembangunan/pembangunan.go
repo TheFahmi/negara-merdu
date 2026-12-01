@@ -60,9 +60,19 @@ var Fasilitas = []FasilitasDef{
 // kosong saat ditetapkan (warga baru terisi s/d Blok 2121). Username
 // pengusul tidak terbaca dari konektor Instagram, jadi Owner diisi
 // penanda jujur "usulan warga", BUKAN username karangan.
+// Warung Madura: usulan PERTAMA di video usulan terbanyak (komentar
+// Agam Rizky: "bang aku mau jadi penjual warung Madura"). Model GLB-nya
+// dibuat lebih dulu atas perintah Fahmi, lalu dipasang atas perintah
+// Fahmi 2026-12-01 "Madura dan warteg 1 blok": BERBAGI Blok 1883
+// (kol 42, bar 23) dengan Warteg Bahari — dua warung berdampingan
+// dalam satu blok fasilitas; penempatan visual di dalam blok diatur
+// klien per kunci (madura di sisi timur blok). Owner diisi nama
+// "Agam Rizky" (nama tampilan IG "agam rizky pujiannabih"; username
+// IG-nya tidak terbaca dari konektor — TIDAK dikarang).
 var FasilitasVoting = []FasilitasDef{
 	{Kunci: "toko_pancing", Nama: "Toko Pancing", Biaya: 0, Kol: 41, Bar: 23, Voting: true, Owner: "@drennvanzz_"}, // Blok 1882
 	{Kunci: "warteg", Nama: "Warteg Bahari", Biaya: 0, Kol: 42, Bar: 23, Voting: true, Owner: "usulan warga"},       // Blok 1883
+	{Kunci: "warung_madura", Nama: "Warung Madura", Biaya: 0, Kol: 42, Bar: 23, Voting: true, Owner: "Agam Rizky"},  // Blok 1883 (berbagi blok dengan warteg)
 }
 
 // SemuaFasilitas: 8 fasilitas baku diikuti bangunan voting.

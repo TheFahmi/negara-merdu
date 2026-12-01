@@ -72,6 +72,13 @@
     // terbangun). Yang dipasang Warteg-nya saja dari usulan "Warteg &
     // Sekolah" — Sekolah tetap fasilitas baku Blok 1653.
     warteg: { kol: 42, bar: 23 },
+    // Warung Madura (fasilitas voting warga, Fahmi 2026-12-01): BERBAGI
+    // Blok 1883 dengan Warteg Bahari — perintah Fahmi "Madura dan warteg
+    // 1 blok". Dua warung berdampingan dalam satu blok; penempatan
+    // visual di dalam blok diatur per kunci di fasilitas.js (warteg di
+    // tengah, madura di sisi timur). Bloknya sudah terlarang untuk
+    // alokasi warga sejak warteg (TAMAN "42,23" + BlokTerlarang server).
+    warung_madura: { kol: 42, bar: 23 },
     // Apartemen Merdu Residence (Fahmi 2026-11-22): Blok 2120 tepat di
     // selatan plaza — rencana pembangunan Rp50.000.000 (status dari server).
     apartemen: { kol: 39, bar: 26 },
